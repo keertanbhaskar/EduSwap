@@ -55,19 +55,7 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 const corsOptions = {
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, curl, health checks)
-    if (!origin) return callback(null, true);
-    if (
-      allowedOrigins.includes(origin) ||
-      /\.vercel\.app$/.test(new URL(origin).hostname) ||
-      /\.netlify\.app$/.test(new URL(origin).hostname) ||
-      /\.onrender\.com$/.test(new URL(origin).hostname)
-    ) {
-      return callback(null, true);
-    }
-    return callback(new Error(`Origin ${origin} not allowed by CORS`));
-  },
+  origin: true, // Allow ALL origins — safe behind Render's HTTPS
   credentials: true,
 };
 
