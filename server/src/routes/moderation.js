@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const { protect, admin } = require("../middleware/auth");
+const { protect, authorize } = require("../middleware/auth");
+const admin = authorize("admin", "superadmin");
 const moderationController = require("../controllers/moderationController");
 
 // User routes (authenticated users)
