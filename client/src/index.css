@@ -1,0 +1,374 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { 
+    @apply scroll-smooth; 
+  }
+  
+  body { 
+    @apply bg-offwhite text-ink font-body antialiased;
+    font-feature-settings: "kern", "liga", "clig", "calt";
+  }
+  
+  h1, h2, h3, h4, h5, h6 { 
+    @apply font-display text-ink;
+  }
+  
+  /* Accessibility improvements */
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-tomato-500 rounded-sm;
+  }
+  
+  /* Smooth scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-offwhite;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-sage/40 rounded-full hover:bg-sage/60;
+  }
+}
+
+@layer components {
+  /* ============================================
+     PREMIUM GLASSMORPHISM COMPONENTS
+     ============================================ */
+  
+  /* Core Glass Effects */
+  .glass-card {
+    @apply backdrop-blur-xl bg-white/70 border border-white/50 shadow-glass rounded-xl2;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+  
+  .glass-card-strong {
+    @apply backdrop-blur-xl bg-white/85 border border-white/70 shadow-glass-lg rounded-xl2;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  
+  .glass-card-subtle {
+    @apply backdrop-blur-md bg-white/50 border border-white/30 shadow-glass rounded-xl;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+  
+  /* Hero Glass Panel - Large colored backgrounds */
+  .glass-hero {
+    @apply rounded-4xl backdrop-blur-xl bg-sage/90 border border-sage-400/40 shadow-glass-lg overflow-hidden;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  
+  .glass-hero-tomato {
+    @apply rounded-4xl backdrop-blur-xl bg-tomato/90 border border-tomato-400/40 shadow-glass-lg overflow-hidden;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  
+  /* Floating Panel - Elevated cards */
+  .glass-float {
+    @apply rounded-xl3 backdrop-blur-md bg-white/95 border border-white/60 shadow-float;
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    transform: translateZ(0); /* Hardware acceleration */
+  }
+  
+  /* Stat Cards - Dashboard metrics */
+  .glass-stat {
+    @apply glass-card p-6 hover:shadow-glass-lg transition-all duration-300 hover:-translate-y-0.5;
+  }
+  
+  /* Interactive Cards */
+  .glass-interactive {
+    @apply glass-card transition-all duration-300 cursor-pointer;
+    @apply hover:shadow-glass-lg hover:-translate-y-1 hover:bg-white/80;
+    @apply active:scale-98;
+  }
+  
+  /* ============================================
+     BUTTONS - Premium pill style
+     ============================================ */
+  
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-pill bg-gradient-tomato text-white px-6 py-3 text-sm font-semibold transition-all duration-300 hover:shadow-glow hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  }
+  
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-pill border-2 border-ink/20 px-6 py-3 text-sm font-semibold text-ink transition-all duration-300 hover:bg-ink/5 hover:border-ink/30 active:scale-95;
+  }
+  
+  .btn-sage {
+    @apply inline-flex items-center justify-center rounded-pill bg-sage text-white px-6 py-3 text-sm font-semibold transition-all duration-300 hover:bg-sage-600 hover:shadow-float active:scale-95;
+  }
+  
+  .btn-glass {
+    @apply inline-flex items-center justify-center rounded-pill backdrop-blur-md bg-white/80 border border-white/60 px-6 py-3 text-sm font-semibold text-ink transition-all duration-300 hover:bg-white/90 hover:shadow-float active:scale-95;
+  }
+  
+  .btn-sm {
+    @apply px-4 py-2 text-xs;
+  }
+  
+  .btn-lg {
+    @apply px-8 py-4 text-base;
+  }
+  
+  /* ============================================
+     SPECIALIZED CARDS
+     ============================================ */
+  
+  .card-skill {
+    @apply glass-float p-6 transition-all duration-300 hover:shadow-glass-lg hover:-translate-y-1 cursor-pointer;
+  }
+  
+  .card-mentor {
+    @apply glass-card p-5 transition-all duration-300 hover:shadow-glass-lg hover:-translate-y-1 cursor-pointer;
+  }
+  
+  .card-session {
+    @apply glass-card p-6 transition-all duration-300 hover:shadow-glass-lg hover:bg-white/80;
+  }
+  
+  .card-request {
+    @apply glass-card p-5 transition-all duration-300 border-l-4;
+  }
+  
+  .card-request-pending {
+    @apply card-request border-l-tomato;
+  }
+  
+  .card-request-accepted {
+    @apply card-request border-l-sage;
+  }
+  
+  .card-certificate {
+    @apply glass-card p-8 text-center transition-all duration-300 hover:shadow-glass-lg hover:-translate-y-1;
+  }
+  
+  /* ============================================
+     BADGES & STATUS
+     ============================================ */
+  
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide;
+  }
+  
+  .badge-primary {
+    @apply badge bg-tomato text-white;
+  }
+  
+  .badge-sage {
+    @apply badge bg-sage text-white;
+  }
+  
+  .badge-verified {
+    @apply badge bg-gradient-sage text-white;
+  }
+  
+  .badge-glass {
+    @apply badge backdrop-blur-md bg-white/80 border border-white/60 text-ink;
+  }
+  
+  .badge-status-active {
+    @apply badge bg-green-100 text-green-700;
+  }
+  
+  .badge-status-pending {
+    @apply badge bg-amber-100 text-amber-700;
+  }
+  
+  .badge-status-completed {
+    @apply badge bg-blue-100 text-blue-700;
+  }
+  
+  /* ============================================
+     FORM INPUTS - Glassmorphism style
+     ============================================ */
+  
+  .input-glass {
+    @apply w-full rounded-xl backdrop-blur-md bg-white/80 border border-white/60 px-4 py-3 text-sm outline-none transition-all duration-200 focus:ring-2 focus:ring-sage/40 focus:border-sage placeholder:text-ink/40;
+  }
+  
+  .input {
+    @apply w-full rounded-lg border border-ink/15 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage bg-white transition-all duration-200 placeholder:text-ink/40;
+  }
+  
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wide text-ink/60 mb-2 block;
+  }
+  
+  .textarea-glass {
+    @apply input-glass resize-none min-h-[100px];
+  }
+  
+  .select-glass {
+    @apply input-glass pr-10 appearance-none bg-[url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3e%3cpolyline points="6 9 12 15 18 9"%3e%3c/polyline%3e%3c/svg%3e')] bg-no-repeat bg-[length:1.25em] bg-[center_right_0.75rem];
+  }
+  
+  /* ============================================
+     SEARCH BAR
+     ============================================ */
+  
+  .search-bar {
+    @apply glass-card-strong flex items-center gap-3 px-5 py-3 w-full max-w-2xl;
+  }
+  
+  .search-input {
+    @apply flex-1 bg-transparent border-none outline-none text-sm placeholder:text-ink/40;
+  }
+  
+  /* ============================================
+     NAVIGATION & TABS
+     ============================================ */
+  
+  .nav-tabs {
+    @apply glass-card inline-flex p-1 gap-1;
+  }
+  
+  .nav-tab {
+    @apply px-4 py-2 rounded-pill text-sm font-medium text-ink/70 transition-all duration-200;
+    @apply hover:text-ink hover:bg-white/50;
+  }
+  
+  .nav-tab-active {
+    @apply nav-tab bg-white text-ink shadow-float;
+  }
+  
+  /* ============================================
+     BENTO GRID LAYOUTS
+     ============================================ */
+  
+  .bento-grid {
+    @apply grid gap-4 md:gap-6;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+  
+  .bento-grid-featured {
+    @apply grid gap-4 md:gap-6;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  
+  .bento-item-large {
+    grid-column: span 8;
+  }
+  
+  .bento-item-medium {
+    grid-column: span 6;
+  }
+  
+  .bento-item-small {
+    grid-column: span 4;
+  }
+  
+  @media (max-width: 768px) {
+    .bento-item-large,
+    .bento-item-medium,
+    .bento-item-small {
+      grid-column: span 12;
+    }
+  }
+  
+  /* ============================================
+     UTILITIES
+     ============================================ */
+  
+  .divider {
+    @apply h-px bg-gradient-to-r from-transparent via-ink/10 to-transparent w-full;
+  }
+  
+  .label-micro {
+    @apply text-label-sm text-ink/50 uppercase;
+  }
+  
+  .text-accent-underline {
+    @apply relative inline-block italic;
+  }
+  
+  .text-accent-underline::after {
+    content: '';
+    @apply absolute left-0 -bottom-1 w-full h-0.5 bg-tomato rounded-full;
+  }
+  
+  /* ============================================
+     LOADING & EMPTY STATES
+     ============================================ */
+  
+  .skeleton {
+    @apply animate-pulse bg-ink/10 rounded;
+  }
+  
+  .empty-state {
+    @apply glass-card-subtle p-12 text-center;
+  }
+  
+  .empty-state-icon {
+    @apply w-16 h-16 mx-auto mb-4 text-ink/30;
+  }
+  
+  .empty-state-title {
+    @apply text-headline-md text-ink/70 mb-2;
+  }
+  
+  .empty-state-text {
+    @apply text-sm text-ink/50;
+  }
+  
+  /* ============================================
+     ANIMATIONS
+     ============================================ */
+  
+  .animate-on-scroll {
+    @apply opacity-0 translate-y-8 transition-all duration-700 ease-out;
+  }
+  
+  .animate-on-scroll.visible {
+    @apply opacity-100 translate-y-0;
+  }
+  
+  /* ============================================
+     CONTAINERS
+     ============================================ */
+  
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  
+  .page-container {
+    @apply container-custom py-8 min-h-[calc(100vh-5rem)];
+  }
+  
+  .section-spacing {
+    @apply py-16 md:py-24 lg:py-32;
+  }
+}
+
+@layer utilities {
+  /* Glass morphism utilities */
+  .glass-blur-sm {
+    backdrop-filter: blur(8px);
+  }
+  
+  .glass-blur-md {
+    backdrop-filter: blur(16px);
+  }
+  
+  .glass-blur-lg {
+    backdrop-filter: blur(24px);
+  }
+  
+  /* Text gradients */
+  .text-gradient-sage {
+    @apply bg-gradient-sage bg-clip-text text-transparent;
+  }
+  
+  .text-gradient-tomato {
+    @apply bg-gradient-tomato bg-clip-text text-transparent;
+  }
+}

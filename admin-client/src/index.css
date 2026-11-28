@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { 
+    @apply scroll-smooth; 
+  }
+  
+  body { 
+    @apply bg-gradient-to-br from-sage/10 via-offwhite to-tomato/5 text-ink font-body antialiased;
+    font-feature-settings: "kern", "liga", "clig", "calt";
+  }
+  
+  h1, h2, h3, h4, h5, h6 { 
+    @apply font-display text-ink;
+  }
+  
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-tomato-500 rounded-sm;
+  }
+  
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-offwhite;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-sage/40 rounded-full hover:bg-sage/60;
+  }
+}
+
+@layer components {
+  /* Glass Effects */
+  .glass-card {
+    @apply backdrop-blur-xl bg-white/70 border border-white/50 shadow-glass rounded-xl2;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+  
+  .glass-card-strong {
+    @apply backdrop-blur-xl bg-white/85 border border-white/70 shadow-glass-lg rounded-xl2;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  
+  .glass-card-subtle {
+    @apply backdrop-blur-md bg-white/50 border border-white/30 shadow-glass rounded-xl;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+  
+  .glass-stat {
+    @apply glass-card p-6 hover:shadow-glass-lg transition-all duration-300 hover:-translate-y-0.5;
+  }
+  
+  /* Buttons */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-pill bg-gradient-tomato text-white px-6 py-3 text-sm font-semibold transition-all duration-300 hover:shadow-glow hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  }
+  
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-pill border-2 border-ink/20 px-6 py-3 text-sm font-semibold text-ink transition-all duration-300 hover:bg-ink/5 hover:border-ink/30 active:scale-95;
+  }
+  
+  .btn-sage {
+    @apply inline-flex items-center justify-center gap-2 rounded-pill bg-sage text-white px-6 py-3 text-sm font-semibold transition-all duration-300 hover:bg-sage-600 hover:shadow-float active:scale-95;
+  }
+  
+  .btn-sm {
+    @apply px-4 py-2 text-xs;
+  }
+  
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide;
+  }
+  
+  .badge-primary {
+    @apply badge bg-tomato text-white;
+  }
+  
+  .badge-sage {
+    @apply badge bg-sage text-white;
+  }
+  
+  .badge-status-active {
+    @apply badge bg-green-100 text-green-700;
+  }
+  
+  .badge-status-pending {
+    @apply badge bg-amber-100 text-amber-700;
+  }
+  
+  .badge-status-completed {
+    @apply badge bg-blue-100 text-blue-700;
+  }
+  
+  /* Forms */
+  .input-glass {
+    @apply w-full rounded-xl backdrop-blur-md bg-white/80 border border-white/60 px-4 py-3 text-sm outline-none transition-all duration-200 focus:ring-2 focus:ring-sage/40 focus:border-sage placeholder:text-ink/40;
+  }
+  
+  .input {
+    @apply w-full rounded-lg border border-ink/15 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage bg-white transition-all duration-200 placeholder:text-ink/40;
+  }
+  
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wide text-ink/60 mb-2 block;
+  }
+  
+  /* Tabs */
+  .nav-tabs {
+    @apply glass-card inline-flex p-1 gap-1;
+  }
+  
+  .nav-tab {
+    @apply px-4 py-2 rounded-pill text-sm font-medium text-ink/70 transition-all duration-200 hover:text-ink hover:bg-white/50;
+  }
+  
+  .nav-tab-active {
+    @apply nav-tab bg-white text-ink shadow-float;
+  }
+  
+  /* Utilities */
+  .skeleton {
+    @apply animate-pulse bg-ink/10 rounded;
+  }
+  
+  .empty-state {
+    @apply glass-card-subtle p-12 text-center;
+  }
+  
+  .empty-state-icon {
+    @apply w-16 h-16 mx-auto mb-4 text-ink/30;
+  }
+  
+  .label-micro {
+    @apply text-label-sm text-ink/50 uppercase;
+  }
+  
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  
+  .page-container {
+    @apply container-custom py-8 min-h-[calc(100vh-5rem)];
+  }
+}
