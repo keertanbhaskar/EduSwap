@@ -33,15 +33,32 @@ initRedis(); // Initialize Redis for token management
 
 const app = express();
 const server = http.createServer(app);
+
+// Render and most PaaS providers set the PORT env var
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:3001",  // Admin client
   "http://127.0.0.1:3001",  // Admin client
+  // Allow any Vercel/Netlify subdomain during free-tier deploys (e.g. *.vercel.app)
+  ...(process.env.CLIENT_URL ? [] : []),
 ].filter(Boolean);
+
 const corsOptions = {
-  origin: allowedOrigins,
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, health checks)
+    if (!origin) return callback(null, true);
+    if (
+      allowedOrigins.includes(origin) ||
+      /\.vercel\.app$/.test(new URL(origin).hostname) ||
+      /\.netlify\.app$/.test(new URL(origin).hostname) ||
+      /\.onrender\.com$/.test(new URL(origin).hostname)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
   credentials: true,
 };
 

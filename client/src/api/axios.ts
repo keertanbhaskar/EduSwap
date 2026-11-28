@@ -2,10 +2,15 @@ import axios from "axios";
 import { store } from "../store/store";
 import { setAccessToken, logout } from "../store/authSlice";
 
-// Central Axios instance. Attaches the in-memory access token to every
-// request and transparently refreshes it via the httpOnly cookie on 401.
+// In development:  baseURL = "/api"  (proxied to localhost:5000 by Vite)
+// In production:   baseURL = https://your-render-backend.onrender.com/api
+//                  (set VITE_API_URL in Vercel environment variables)
+const BASE_URL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api`
+  : "/api";
+
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: BASE_URL,
   withCredentials: true, // sends the httpOnly refresh cookie
 });
 
@@ -27,7 +32,10 @@ api.interceptors.response.use(
       if (!isRefreshing) {
         isRefreshing = true;
         try {
-          const { data } = await axios.post("/api/auth/refresh", {}, { withCredentials: true });
+          const refreshUrl = import.meta.env.VITE_API_URL
+            ? `${import.meta.env.VITE_API_URL}/api/auth/refresh`
+            : "/api/auth/refresh";
+          const { data } = await axios.post(refreshUrl, {}, { withCredentials: true });
           store.dispatch(setAccessToken(data.accessToken));
           queue.forEach((cb) => cb());
           queue = [];

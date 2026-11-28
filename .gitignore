@@ -1,4 +1,4 @@
-# Environment variables and secrets
+# Environment variables - NEVER commit these
 .env
 .env.*
 !.env.example
@@ -6,8 +6,9 @@
 
 # Dependencies
 node_modules/
+**/node_modules/
 
-# Build files
+# Build output
 dist/
 build/
 .next/
@@ -18,18 +19,31 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+*.pyo
 
 # Logs
 *.log
 npm-debug.log*
+yarn-debug.log*
 
-# Local databases
+# Local database
 *.sqlite3
 *.db
 
 # System files
 .DS_Store
 Thumbs.db
-
-# Uploaded user data
 *.tsbuildinfo
+
+# Test / temp scripts (not needed in production)
+temp_*.js
+test_*.js
+setup_video_test.js
+create_test_users.js
+
+# ML model (large binary, regenerate on deploy)
+ai-service/data/ranker_model.joblib
+
+# Editor
+.vscode/
+.idea/
