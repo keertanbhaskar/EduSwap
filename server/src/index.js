@@ -33,8 +33,13 @@ try {
   console.warn("[Server] Moderation routes unavailable:", e.message);
 }
 
-connectDB();
-initRedis(); // Initialize Redis for token management
+connectDB().then(() => {
+  // Auto-seed default users on first startup (safe — skips if already exist)
+  require("./scripts/createSuperAdmin").run().catch((e) =>
+    console.warn("[Seed] Skipped:", e.message)
+  );
+});
+initRedis();
 
 const app = express();
 const server = http.createServer(app);
