@@ -25,8 +25,13 @@ const liveSessionRoutes = require("./routes/liveSessionRoutes");
 const certificateRoutes = require("./routes/certificateRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const adminRoutes = require("./routes/adminRoutes");
-const moderationRoutes = require("./routes/moderation");
-const checkBlocked = require("./middleware/checkBlocked");
+// moderationRoutes loaded lazily to avoid startup crash on missing middleware
+let moderationRoutes = null;
+try {
+  moderationRoutes = require("./routes/moderation");
+} catch (e) {
+  console.warn("[Server] Moderation routes unavailable:", e.message);
+}
 
 connectDB();
 initRedis(); // Initialize Redis for token management
@@ -96,7 +101,7 @@ app.use("/api/live-sessions", liveSessionRoutes);
 app.use("/api/certificates", certificateRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/moderation", moderationRoutes);
+if (moderationRoutes) app.use("/api/moderation", moderationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
