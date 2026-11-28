@@ -39,15 +39,14 @@ initRedis(); // Initialize Redis for token management
 const app = express();
 const server = http.createServer(app);
 
-// Render and most PaaS providers set the PORT env var
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  "http://localhost:3001",  // Admin client
-  "http://127.0.0.1:3001",  // Admin client
-  // Allow any Vercel/Netlify subdomain during free-tier deploys (e.g. *.vercel.app)
-  ...(process.env.CLIENT_URL ? [] : []),
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+  "https://eduswap.vercel.app",         // common Vercel project name
+  "https://eduswap-keertanbhaskar.vercel.app", // personal Vercel URL
 ].filter(Boolean);
 
 const corsOptions = {
