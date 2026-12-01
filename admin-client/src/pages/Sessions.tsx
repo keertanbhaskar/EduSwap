@@ -1,306 +1,141 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  HiArrowLeft,
-  HiVideoCamera,
-  HiSearch,
-  HiFilter,
-  HiClock,
-  HiCheckCircle,
-  HiXCircle,
-  HiUsers,
-} from 'react-icons/hi';
-
-interface Session {
-  _id: string;
-  title: string;
-  instructor: { name: string; email: string };
-  student: { name: string; email: string };
-  status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
-  scheduledFor: string;
-  duration: number;
-  skill: string;
-}
+import { useState, useEffect } from 'react';
+import { HiVideoCamera, HiSearch, HiClock, HiCheckCircle, HiXCircle, HiRefresh, HiBan } from 'react-icons/hi';
+import api from '../api/axios';
+import AdminLayout from '../components/AdminLayout';
 
 export default function Sessions() {
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [useDummyData] = useState(true);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [acting, setActing] = useState<string | null>(null);
 
-  // Dummy data
-  const dummySessions: Session[] = [
-    {
-      _id: '1',
-      title: 'Advanced React Patterns',
-      instructor: { name: 'Sarah Johnson', email: 'sarah.j@example.com' },
-      student: { name: 'Mike Chen', email: 'mike.c@example.com' },
-      status: 'ongoing',
-      scheduledFor: new Date().toISOString(),
-      duration: 60,
-      skill: 'React',
-    },
-    {
-      _id: '2',
-      title: 'Node.js Best Practices',
-      instructor: { name: 'Alex Kumar', email: 'alex.k@example.com' },
-      student: { name: 'Emma Wilson', email: 'emma.w@example.com' },
-      status: 'completed',
-      scheduledFor: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      duration: 90,
-      skill: 'Node.js',
-    },
-    {
-      _id: '3',
-      title: 'TypeScript Deep Dive',
-      instructor: { name: 'David Lee', email: 'david.l@example.com' },
-      student: { name: 'Lisa Brown', email: 'lisa.b@example.com' },
-      status: 'scheduled',
-      scheduledFor: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
-      duration: 120,
-      skill: 'TypeScript',
-    },
-    {
-      _id: '4',
-      title: 'AWS Cloud Architecture',
-      instructor: { name: 'Jessica Martinez', email: 'jessica.m@example.com' },
-      student: { name: 'Ryan Taylor', email: 'ryan.t@example.com' },
-      status: 'scheduled',
-      scheduledFor: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      duration: 90,
-      skill: 'AWS',
-    },
-    {
-      _id: '5',
-      title: 'Python for Data Science',
-      instructor: { name: 'Emma Wilson', email: 'emma.w@example.com' },
-      student: { name: 'John Doe', email: 'john.d@example.com' },
-      status: 'cancelled',
-      scheduledFor: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      duration: 60,
-      skill: 'Python',
-    },
-    {
-      _id: '6',
-      title: 'UI/UX Design Principles',
-      instructor: { name: 'Olivia Garcia', email: 'olivia.g@example.com' },
-      student: { name: 'Mike Chen', email: 'mike.c@example.com' },
-      status: 'completed',
-      scheduledFor: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
-      duration: 75,
-      skill: 'Design',
-    },
-  ];
+  useEffect(() => { load(); }, [filterStatus]);
 
-  const filteredSessions = dummySessions
-    .filter((session) => {
-      if (filterStatus === 'all') return true;
-      return session.status === filterStatus;
-    })
-    .filter(
-      (session) =>
-        session.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        session.instructor.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        session.student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        session.skill.toLowerCase().includes(searchQuery.toLowerCase())
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/api/admin/sessions', {
+        params: { ...(filterStatus ? { status: filterStatus } : {}), limit: 50 },
+      });
+      setSessions(data.sessions || []);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  const cancelSession = async (id: string) => {
+    if (!confirm('Cancel this session?')) return;
+    setActing(id);
+    try {
+      await api.post(`/api/admin/sessions/${id}/cancel`, { reason: 'Cancelled by admin' });
+      await load();
+    } catch (e: any) { alert(e.response?.data?.message || 'Failed'); }
+    finally { setActing(null); }
+  };
+
+  const filtered = sessions.filter(s =>
+    s.title?.toLowerCase().includes(search.toLowerCase()) ||
+    s.instructor?.name?.toLowerCase().includes(search.toLowerCase()) ||
+    s.student?.name?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const StatusBadge = ({ status }: { status: string }) => {
+    const map: Record<string, string> = {
+      ongoing:   'bg-green-100 text-green-700',
+      scheduled: 'bg-blue-100 text-blue-700',
+      completed: 'bg-gray-100 text-gray-700',
+      cancelled: 'bg-red-100 text-red-700',
+    };
+    return (
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${map[status] || 'bg-gray-100 text-gray-600'}`}>
+        {status === 'ongoing'   && <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
+        {status === 'completed' && <HiCheckCircle className="w-3 h-3" />}
+        {status === 'cancelled' && <HiXCircle className="w-3 h-3" />}
+        {status === 'scheduled' && <HiClock className="w-3 h-3" />}
+        {status}
+      </span>
     );
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'ongoing':
-        return (
-          <span className="badge-status-active flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            Ongoing
-          </span>
-        );
-      case 'scheduled':
-        return (
-          <span className="badge-status-pending flex items-center gap-1">
-            <HiClock className="w-4 h-4" />
-            Scheduled
-          </span>
-        );
-      case 'completed':
-        return (
-          <span className="badge-status-completed flex items-center gap-1">
-            <HiCheckCircle className="w-4 h-4" />
-            Completed
-          </span>
-        );
-      case 'cancelled':
-        return (
-          <span className="badge-status-cancelled flex items-center gap-1">
-            <HiXCircle className="w-4 h-4" />
-            Cancelled
-          </span>
-        );
-      default:
-        return null;
-    }
   };
 
-  const formatDateTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const counts = { total: sessions.length, ongoing: sessions.filter(s=>s.status==='ongoing').length, scheduled: sessions.filter(s=>s.status==='scheduled').length, completed: sessions.filter(s=>s.status==='completed').length };
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="glass-card-strong border-b border-white/20 sticky top-0 z-50">
-        <div className="container-custom py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button onClick={() => navigate('/dashboard')} className="btn-ghost btn-sm">
-                <HiArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-3">
-                <HiVideoCamera className="w-6 h-6 text-blue-500" />
-                <h1 className="text-headline-lg font-display text-ink">Session Management</h1>
-              </div>
-            </div>
-            <div className="badge-status-active">
-              {useDummyData ? '🎭 Demo Mode' : '📊 Live Data'}
-            </div>
+    <AdminLayout>
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {[['Total', counts.total, 'text-gray-700'],['Live Now', counts.ongoing,'text-green-600'],['Scheduled',counts.scheduled,'text-blue-600'],['Completed',counts.completed,'text-gray-500']].map(([label, val, cls]) => (
+          <div key={label as string} className="bg-white rounded-xl border border-gray-200 p-4">
+            <p className={`text-2xl font-bold ${cls}`}>{val}</p>
+            <p className="text-sm text-gray-500">{label}</p>
           </div>
-        </div>
-      </header>
-
-      <div className="container-custom py-8">
-        {/* Stats */}
-        <div className="grid md:grid-cols-4 gap-4 mb-6">
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Total Sessions</p>
-            <p className="text-2xl font-bold text-ink">{dummySessions.length}</p>
-          </div>
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Ongoing</p>
-            <p className="text-2xl font-bold text-green-500">
-              {dummySessions.filter((s) => s.status === 'ongoing').length}
-            </p>
-          </div>
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Scheduled</p>
-            <p className="text-2xl font-bold text-blue-500">
-              {dummySessions.filter((s) => s.status === 'scheduled').length}
-            </p>
-          </div>
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Completed</p>
-            <p className="text-2xl font-bold text-sage">
-              {dummySessions.filter((s) => s.status === 'completed').length}
-            </p>
-          </div>
-        </div>
-
-        {/* Filters */}
-        <div className="glass-card p-6 mb-6">
-          <div className="grid md:grid-cols-2 gap-4">
-            {/* Search */}
-            <div className="input-group">
-              <HiSearch className="w-5 h-5 text-ink/40" />
-              <input
-                type="text"
-                placeholder="Search by title, instructor, student, or skill..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="input-field"
-              />
-            </div>
-
-            {/* Status Filter */}
-            <div className="flex items-center gap-2">
-              <HiFilter className="w-5 h-5 text-ink/40" />
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="input-field"
-              >
-                <option value="all">All Sessions</option>
-                <option value="ongoing">Ongoing</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Session List */}
-        <div className="grid gap-4">
-          {filteredSessions.length === 0 ? (
-            <div className="glass-card p-12 text-center">
-              <p className="text-ink/60">No sessions found matching your criteria.</p>
-            </div>
-          ) : (
-            filteredSessions.map((session) => (
-              <div
-                key={session._id}
-                className="glass-card p-6 hover:shadow-glass-lg transition-all"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="font-semibold text-headline-md text-ink mb-2">
-                      {session.title}
-                    </h3>
-                    <div className="flex items-center gap-4 text-sm text-ink/60">
-                      <span className="flex items-center gap-1">
-                        <HiClock className="w-4 h-4" />
-                        {formatDateTime(session.scheduledFor)}
-                      </span>
-                      <span>{session.duration} min</span>
-                      <span className="badge badge-sage">{session.skill}</span>
-                    </div>
-                  </div>
-                  {getStatusBadge(session.status)}
-                </div>
-
-                <div className="flex items-center gap-6 mb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-sage flex items-center justify-center text-white text-xs font-semibold">
-                      {session.instructor.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="text-xs text-ink/50">Instructor</p>
-                      <p className="text-sm font-medium text-ink">
-                        {session.instructor.name}
-                      </p>
-                    </div>
-                  </div>
-
-                  <HiUsers className="w-5 h-5 text-ink/30" />
-
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-blue flex items-center justify-center text-white text-xs font-semibold">
-                      {session.student.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="text-xs text-ink/50">Student</p>
-                      <p className="text-sm font-medium text-ink">{session.student.name}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {session.status === 'ongoing' && (
-                    <button className="btn-ghost btn-sm">Join Session</button>
-                  )}
-                  {session.status === 'scheduled' && (
-                    <button className="btn-ghost btn-sm text-tomato">Cancel Session</button>
-                  )}
-                  <button className="btn-ghost btn-sm">View Details</button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        ))}
       </div>
-    </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-5 flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-48">
+          <HiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search title, instructor, student..."
+            className="w-full pl-9 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-200" />
+        </div>
+        <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} className="px-4 py-2 border rounded-lg text-sm">
+          <option value="">All Status</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <button onClick={load} className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+          <HiRefresh className={`w-4 h-4 ${loading?'animate-spin':''}`} /> Refresh
+        </button>
+      </div>
+
+      {/* Table */}
+      {loading ? (
+        <div className="text-center py-16"><div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent mx-auto" /></div>
+      ) : (
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <table className="min-w-full divide-y divide-gray-100">
+            <thead className="bg-gray-50">
+              <tr>
+                {['Session','Instructor','Student','Status','Scheduled','Action'].map(h=>(
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {filtered.map(s => (
+                <tr key={s._id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                        <HiVideoCamera className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <p className="text-sm font-medium text-gray-900 max-w-[180px] truncate">{s.title}</p>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-700">{s.instructor?.name || '—'}</td>
+                  <td className="px-4 py-3 text-sm text-gray-700">{s.student?.name || '—'}</td>
+                  <td className="px-4 py-3"><StatusBadge status={s.status} /></td>
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {s.scheduledStartTime ? new Date(s.scheduledStartTime).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    {(s.status === 'scheduled' || s.status === 'ongoing') && (
+                      <button onClick={() => cancelSession(s._id)} disabled={acting===s._id}
+                        className="flex items-center gap-1 px-2 py-1 bg-red-50 text-red-600 rounded-lg text-xs hover:bg-red-100 disabled:opacity-50">
+                        <HiBan className="w-3.5 h-3.5" />
+                        {acting===s._id?'...':'Cancel'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filtered.length === 0 && <div className="text-center py-12 text-gray-400 text-sm">No sessions found</div>}
+        </div>
+      )}
+    </AdminLayout>
   );
 }

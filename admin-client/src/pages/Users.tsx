@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import {
   HiUsers, HiSearch, HiCheckCircle, HiXCircle,
   HiMail, HiCalendar, HiBan, HiRefresh,
+} from 'react-icons/hi';
+import api from '../api/axios';
+import AdminLayout from '../components/AdminLayout';
 } from 'react-icons/hi';
 
 const API = 'http://localhost:5000/api/admin';
@@ -74,7 +76,8 @@ export default function Users() {
     );
 
   return (
-    <div className="p-6">
+    <AdminLayout>
+    <div className="p-0">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <HiUsers className="w-7 h-7 text-blue-600" />
@@ -202,5 +205,6 @@ export default function Users() {
         </div>
       )}
     </div>
+    </AdminLayout>
   );
 }

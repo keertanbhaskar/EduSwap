@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-
-const API_URL = "http://localhost:5000/api";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000") + "/api";
 
 interface Report {
   _id: string;
@@ -94,7 +93,8 @@ const ModerationPage: React.FC = () => {
   };
 
   return (
-    <div className="p-6">
+    <AdminLayout>
+    <div className="p-0">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Content Moderation</h1>
         <p className="text-gray-600">Review and manage user reports</p>
@@ -364,6 +364,7 @@ const ModerationPage: React.FC = () => {
         </div>
       )}
     </div>
+    </AdminLayout>
   );
 };
 

@@ -1,247 +1,128 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  HiArrowLeft,
-  HiAcademicCap,
-  HiSearch,
-  HiDownload,
-  HiCheckCircle,
-  HiCalendar,
-  HiUser,
-} from 'react-icons/hi';
-
-interface Certificate {
-  _id: string;
-  user: { name: string; email: string };
-  skill: string;
-  issuedBy: { name: string };
-  issuedAt: string;
-  certificateId: string;
-  sessionsCompleted: number;
-}
+import { useState, useEffect } from 'react';
+import { HiAcademicCap, HiSearch, HiRefresh, HiShieldCheck, HiShieldExclamation } from 'react-icons/hi';
+import api from '../api/axios';
+import AdminLayout from '../components/AdminLayout';
 
 export default function Certificates() {
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [useDummyData] = useState(true);
+  const [certs, setCerts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [acting, setActing] = useState<string | null>(null);
 
-  // Dummy data
-  const dummyCertificates: Certificate[] = [
-    {
-      _id: '1',
-      user: { name: 'Mike Chen', email: 'mike.c@example.com' },
-      skill: 'React Advanced Patterns',
-      issuedBy: { name: 'Sarah Johnson' },
-      issuedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001247',
-      sessionsCompleted: 10,
-    },
-    {
-      _id: '2',
-      user: { name: 'Emma Wilson', email: 'emma.w@example.com' },
-      skill: 'Node.js Mastery',
-      issuedBy: { name: 'Alex Kumar' },
-      issuedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001246',
-      sessionsCompleted: 12,
-    },
-    {
-      _id: '3',
-      user: { name: 'David Lee', email: 'david.l@example.com' },
-      skill: 'TypeScript Expert',
-      issuedBy: { name: 'Jessica Martinez' },
-      issuedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001245',
-      sessionsCompleted: 8,
-    },
-    {
-      _id: '4',
-      user: { name: 'Lisa Brown', email: 'lisa.b@example.com' },
-      skill: 'AWS Solutions Architect',
-      issuedBy: { name: 'Ryan Taylor' },
-      issuedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001244',
-      sessionsCompleted: 15,
-    },
-    {
-      _id: '5',
-      user: { name: 'Sarah Johnson', email: 'sarah.j@example.com' },
-      skill: 'Python for Data Science',
-      issuedBy: { name: 'Olivia Garcia' },
-      issuedAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001243',
-      sessionsCompleted: 20,
-    },
-    {
-      _id: '6',
-      user: { name: 'Alex Kumar', email: 'alex.k@example.com' },
-      skill: 'System Design & Architecture',
-      issuedBy: { name: 'David Lee' },
-      issuedAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
-      certificateId: 'CERT-2026-001242',
-      sessionsCompleted: 18,
-    },
-  ];
+  useEffect(() => { load(); }, []);
 
-  const filteredCertificates = dummyCertificates.filter(
-    (cert) =>
-      cert.user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cert.skill.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cert.certificateId.toLowerCase().includes(searchQuery.toLowerCase())
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/api/admin/certificates', { params: { limit: 100 } });
+      setCerts(data.certificates || []);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  const revoke = async (id: string) => {
+    if (!confirm('Revoke this certificate? This cannot be undone.')) return;
+    setActing(id);
+    try {
+      await api.post(`/api/admin/certificates/${id}/revoke`, { reason: 'Revoked by admin' });
+      await load();
+    } catch (e: any) {
+      alert(e.response?.data?.message || 'Failed to revoke');
+    } finally {
+      setActing(null);
+    }
+  };
+
+  const filtered = certs.filter(c =>
+    c.recipient?.name?.toLowerCase().includes(search.toLowerCase()) ||
+    c.skill?.toLowerCase().includes(search.toLowerCase()) ||
+    c.verificationCode?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="glass-card-strong border-b border-white/20 sticky top-0 z-50">
-        <div className="container-custom py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button onClick={() => navigate('/dashboard')} className="btn-ghost btn-sm">
-                <HiArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-3">
-                <HiAcademicCap className="w-6 h-6 text-amber-500" />
-                <h1 className="text-headline-lg font-display text-ink">
-                  Certificate Management
-                </h1>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="badge-status-active">
-                {useDummyData ? '🎭 Demo Mode' : '📊 Live Data'}
-              </div>
-              <button className="btn-primary btn-sm">
-                <HiAcademicCap className="w-5 h-5" />
-                Issue Certificate
-              </button>
-            </div>
+    <AdminLayout>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+        {[
+          ['Total Issued', certs.length, 'text-blue-700'],
+          ['Active', certs.filter(c=>!c.isRevoked).length, 'text-green-700'],
+          ['Revoked', certs.filter(c=>c.isRevoked).length, 'text-red-600'],
+        ].map(([l,v,c]) => (
+          <div key={l as string} className="bg-white rounded-xl border border-gray-200 p-4">
+            <p className={`text-2xl font-bold ${c}`}>{v}</p>
+            <p className="text-sm text-gray-500">{l}</p>
           </div>
-        </div>
-      </header>
-
-      <div className="container-custom py-8">
-        {/* Stats */}
-        <div className="grid md:grid-cols-3 gap-4 mb-6">
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Total Issued</p>
-            <p className="text-2xl font-bold text-ink">{dummyCertificates.length}</p>
-          </div>
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">This Month</p>
-            <p className="text-2xl font-bold text-sage">
-              {
-                dummyCertificates.filter(
-                  (c) =>
-                    new Date(c.issuedAt).getMonth() === new Date().getMonth() &&
-                    new Date(c.issuedAt).getFullYear() === new Date().getFullYear()
-                ).length
-              }
-            </p>
-          </div>
-          <div className="glass-card p-4">
-            <p className="text-sm text-ink/60 mb-1">Total Recipients</p>
-            <p className="text-2xl font-bold text-amber-500">
-              {new Set(dummyCertificates.map((c) => c.user.email)).size}
-            </p>
-          </div>
-        </div>
-
-        {/* Search */}
-        <div className="glass-card p-6 mb-6">
-          <div className="input-group">
-            <HiSearch className="w-5 h-5 text-ink/40" />
-            <input
-              type="text"
-              placeholder="Search by name, skill, or certificate ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="input-field"
-            />
-          </div>
-        </div>
-
-        {/* Certificate Grid */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {filteredCertificates.length === 0 ? (
-            <div className="glass-card p-12 text-center md:col-span-2">
-              <p className="text-ink/60">No certificates found matching your criteria.</p>
-            </div>
-          ) : (
-            filteredCertificates.map((cert) => (
-              <div
-                key={cert._id}
-                className="glass-card p-6 hover:shadow-glass-lg transition-all"
-              >
-                {/* Certificate Header */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                      <HiAcademicCap className="w-7 h-7 text-amber-500" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-headline-md text-ink">
-                        {cert.skill}
-                      </h3>
-                      <p className="text-xs text-ink/50 font-mono">{cert.certificateId}</p>
-                    </div>
-                  </div>
-                  <span className="badge-status-completed flex items-center gap-1">
-                    <HiCheckCircle className="w-4 h-4" />
-                    Issued
-                  </span>
-                </div>
-
-                {/* User Info */}
-                <div className="glass-card-subtle p-4 mb-4">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-sage flex items-center justify-center text-white font-bold text-sm">
-                      {cert.user.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm text-ink">{cert.user.name}</p>
-                      <p className="text-xs text-ink/50">{cert.user.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-ink/60">
-                    <span className="flex items-center gap-1">
-                      <HiCalendar className="w-4 h-4" />
-                      {new Date(cert.issuedAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <HiUser className="w-4 h-4" />
-                      by {cert.issuedBy.name}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Stats */}
-                <div className="mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-ink/60">Sessions Completed</span>
-                    <span className="font-semibold text-sage">
-                      {cert.sessionsCompleted} sessions
-                    </span>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <button className="btn-ghost btn-sm flex-1">
-                    <HiDownload className="w-4 h-4" />
-                    Download PDF
-                  </button>
-                  <button className="btn-ghost btn-sm flex-1">View Details</button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        ))}
       </div>
-    </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-4 mb-5 flex gap-3">
+        <div className="relative flex-1">
+          <HiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search recipient, skill, verification code..."
+            className="w-full pl-9 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-200" />
+        </div>
+        <button onClick={load} className="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+          <HiRefresh className={`w-4 h-4 ${loading?'animate-spin':''}`} />
+        </button>
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {loading ? (
+          <div className="text-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent mx-auto" /></div>
+        ) : (
+          <table className="min-w-full divide-y divide-gray-100">
+            <thead className="bg-gray-50">
+              <tr>
+                {['Recipient','Skill','Verification Code','Issued','Status','Action'].map(h=>(
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {filtered.map(c => (
+                <tr key={c._id} className={`hover:bg-gray-50 ${c.isRevoked ? 'opacity-60' : ''}`}>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
+                        <HiAcademicCap className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <span className="text-sm font-medium text-gray-900">{c.recipient?.name || '—'}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-block px-2 py-0.5 bg-blue-50 text-blue-700 text-xs rounded-full">{c.skill}</span>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-gray-600">{c.verificationCode}</td>
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {new Date(c.issuedAt || c.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+                  </td>
+                  <td className="px-4 py-3">
+                    {c.isRevoked ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 text-red-700 text-xs rounded-full font-semibold">
+                        <HiShieldExclamation className="w-3 h-3" /> Revoked
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full font-semibold">
+                        <HiShieldCheck className="w-3 h-3" /> Valid
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {!c.isRevoked && (
+                      <button onClick={() => revoke(c._id)} disabled={acting===c._id}
+                        className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-xs hover:bg-red-100 disabled:opacity-50">
+                        {acting===c._id ? '...' : 'Revoke'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!loading && filtered.length === 0 && (
+          <div className="text-center py-12 text-gray-400 text-sm">No certificates found</div>
+        )}
+      </div>
+    </AdminLayout>
   );
 }

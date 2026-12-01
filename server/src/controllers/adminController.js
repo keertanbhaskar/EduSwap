@@ -242,29 +242,27 @@ exports.getUserDetails = asyncHandler(async (req, res) => {
 // @access  Private (Admin)
 exports.updateUserStatus = asyncHandler(async (req, res) => {
   const { userId } = req.params;
-  const { isActive } = req.body;
+  const { isActive, action } = req.body;
 
   const user = await User.findById(userId);
-
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
 
-  user.isActive = isActive;
+  // Support both old { isActive } API and new { action: 'ban'|'unban'|'activate'|'deactivate' }
+  if (action === "ban")        { user.isBanned = true;  user.isActive = false; }
+  else if (action === "unban") { user.isBanned = false; user.isActive = true;  }
+  else if (typeof isActive === "boolean") { user.isActive = isActive; }
+
   await user.save();
 
-  // Log activity
+  const label = action || (isActive ? "activated" : "deactivated");
   await req.admin.logActivity(
-    isActive ? "activate_user" : "deactivate_user",
-    "user",
-    userId,
-    `${isActive ? "Activated" : "Deactivated"} user: ${user.email}`
+    `${label}_user`, "user", userId,
+    `${label} user: ${user.email}`
   );
 
-  res.status(200).json({
-    message: `User ${isActive ? "activated" : "deactivated"} successfully`,
-    user,
-  });
+  res.status(200).json({ message: `User ${label} successfully`, user });
 });
 
 // @desc    Delete user
