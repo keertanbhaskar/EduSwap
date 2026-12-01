@@ -20,82 +20,6 @@ interface Mentor {
   bio?: string;
 }
 
-// Dummy data for demonstration
-const DUMMY_MENTORS: Mentor[] = [
-  {
-    _id: '1',
-    name: 'Sarah Johnson',
-    location: 'San Francisco, CA',
-    reputationScore: 4.8,
-    skillsOffered: [
-      { name: 'React.js', level: 'advanced' },
-      { name: 'TypeScript', level: 'intermediate' },
-      { name: 'UI/UX Design', level: 'advanced' }
-    ],
-    bio: 'Senior Frontend Developer with 8+ years of experience. Passionate about teaching and helping others grow.'
-  },
-  {
-    _id: '2',
-    name: 'Michael Chen',
-    location: 'New York, NY',
-    reputationScore: 4.9,
-    skillsOffered: [
-      { name: 'Python', level: 'advanced' },
-      { name: 'Machine Learning', level: 'advanced' },
-      { name: 'Data Science', level: 'intermediate' }
-    ],
-    bio: 'AI/ML Engineer specializing in deep learning. Love sharing knowledge about cutting-edge tech.'
-  },
-  {
-    _id: '3',
-    name: 'Emma Williams',
-    location: 'Austin, TX',
-    reputationScore: 4.7,
-    skillsOffered: [
-      { name: 'Node.js', level: 'advanced' },
-      { name: 'MongoDB', level: 'intermediate' },
-      { name: 'GraphQL', level: 'intermediate' }
-    ],
-    bio: 'Full-stack developer focused on scalable backend systems. Mentored 50+ students successfully.'
-  },
-  {
-    _id: '4',
-    name: 'David Martinez',
-    location: 'Seattle, WA',
-    reputationScore: 4.6,
-    skillsOffered: [
-      { name: 'JavaScript', level: 'advanced' },
-      { name: 'Vue.js', level: 'advanced' },
-      { name: 'CSS/SCSS', level: 'intermediate' }
-    ],
-    bio: 'Creative developer with a passion for beautiful, performant web applications.'
-  },
-  {
-    _id: '5',
-    name: 'Lisa Anderson',
-    location: 'Boston, MA',
-    reputationScore: 4.9,
-    skillsOffered: [
-      { name: 'Java', level: 'advanced' },
-      { name: 'Spring Boot', level: 'advanced' },
-      { name: 'Microservices', level: 'intermediate' }
-    ],
-    bio: 'Enterprise software architect. Experienced in building large-scale distributed systems.'
-  },
-  {
-    _id: '6',
-    name: 'James Wilson',
-    location: 'Denver, CO',
-    reputationScore: 4.5,
-    skillsOffered: [
-      { name: 'DevOps', level: 'advanced' },
-      { name: 'Docker', level: 'advanced' },
-      { name: 'Kubernetes', level: 'intermediate' }
-    ],
-    bio: 'DevOps engineer focused on CI/CD pipelines and cloud infrastructure automation.'
-  }
-];
-
 export default function Marketplace() {
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [skill, setSkill] = useState("");
@@ -103,37 +27,19 @@ export default function Marketplace() {
   const [requesting, setRequesting] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("");
-  const [useDummyData] = useState(true); // Set to false to use real API data
 
   const fetchMentors = async (skillFilter = "") => {
     setLoading(true);
     setError("");
-    
-    if (useDummyData) {
-      // Use dummy data for demonstration
-      setTimeout(() => {
-        let filteredMentors = DUMMY_MENTORS;
-        if (skillFilter) {
-          filteredMentors = DUMMY_MENTORS.filter(m => 
-            m.skillsOffered.some(s => 
-              s.name.toLowerCase().includes(skillFilter.toLowerCase())
-            )
-          );
-        }
-        setMentors(filteredMentors);
-        setLoading(false);
-      }, 600); // Simulate loading
-    } else {
-      // Use real API data
-      try {
-        const { data } = await api.get("/users/search", { params: skillFilter ? { skill: skillFilter } : {} });
-        setMentors(data.mentors || []);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load mentors");
-        console.error("Fetch mentors error:", err);
-      } finally {
-        setLoading(false);
-      }
+    try {
+      const { data } = await api.get("/users/search", {
+        params: skillFilter ? { skill: skillFilter } : {},
+      });
+      setMentors(data.mentors || data.users || []);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to load mentors");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -146,25 +52,17 @@ export default function Marketplace() {
       setError("Please select a skill to learn");
       return;
     }
-    
     setRequesting(receiverId);
-    
     try {
-      if (useDummyData) {
-        // Simulate API call with dummy data
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        alert("✅ Request sent successfully! (Demo mode - no real request created)");
-        setError("");
-      } else {
-        // Real API call
-        await api.post("/requests", { receiverId, skillWanted, message: "Hi! I'd love to learn from you." });
-        alert("Request sent successfully!");
-        setError("");
-      }
+      await api.post("/requests", {
+        receiverId,
+        skillWanted,
+        message: "Hi! I'd love to learn from you.",
+      });
+      alert("✅ Request sent successfully!");
+      setError("");
     } catch (err: any) {
-      const errorMsg = err.response?.data?.message || "Could not send request";
-      setError(errorMsg);
-      console.error("Send request error:", err);
+      setError(err.response?.data?.message || "Could not send request");
     } finally {
       setRequesting(null);
     }
@@ -194,12 +92,6 @@ export default function Marketplace() {
             <p className="text-body-lg text-ink/60">
               Find a mentor teaching what you want to learn
             </p>
-          </div>
-          {useDummyData && (
-            <span className="badge-status-pending text-xs">
-              🎭 Demo Mode
-            </span>
-          )}
         </div>
       </div>
 
