@@ -2,6 +2,14 @@ const asyncHandler = require("express-async-handler");
 const { AccessToken } = require("livekit-server-sdk");
 const LiveSession = require("../models/LiveSession");
 const User = require("../models/User");
+const Certificate = require("../models/Certificate");
+const sendEmail = require("../utils/sendEmail");
+
+const POPULATE_PARTICIPANTS = [
+  { path: "instructor", select: "name email avatar" },
+  { path: "student",    select: "name email avatar" },
+  { path: "skill",      select: "title" },
+];
 
 // Generate LiveKit access token
 // Note: livekit-server-sdk v2+ takes identity/name in the constructor options,
@@ -208,30 +216,50 @@ exports.endSession = asyncHandler(async (req, res) => {
   session.status = "completed";
   session.endTime = new Date();
 
-  // Calculate duration
   if (session.actualStartTime) {
     const durationMs = session.endTime - session.actualStartTime;
-    session.duration = Math.floor(durationMs / 60000); // Convert to minutes
+    session.duration = Math.floor(durationMs / 60000);
   }
 
-  // Update participants left time
   session.participants.forEach((participant) => {
-    if (!participant.leftAt) {
-      participant.leftAt = new Date();
-    }
+    if (!participant.leftAt) participant.leftAt = new Date();
   });
 
   await session.save();
-  await session.populate([
-    { path: "instructor", select: "name email profilePicture" },
-    { path: "student", select: "name email profilePicture" },
-    { path: "skill", select: "title" },
-  ]);
+  await session.populate(POPULATE_PARTICIPANTS);
 
-  res.status(200).json({
-    message: "Session ended successfully",
-    session,
-  });
+  // ── Auto-generate certificate for the student ───────────────────────────
+  try {
+    const skillTitle = session.skill?.title || "Skill Exchange";
+    const cert = await Certificate.create({
+      session:         session._id,
+      student:         session.student._id,
+      mentor:          session.instructor._id,
+      recipient:       session.student._id,
+      certificateType: "student",
+      skill:           skillTitle,
+    });
+    sendEmail({
+      to: session.student.email,
+      subject: "🎓 Your EduSwap Certificate is ready!",
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#f9f7f3;border-radius:12px;">
+          <h2 style="color:#89B358;">Certificate Issued 🎓</h2>
+          <p>Hi <strong>${session.student.name}</strong>, congratulations on completing
+             <strong>${skillTitle}</strong> with <strong>${session.instructor.name}</strong>!</p>
+          <p>Verification code: <strong style="font-size:20px;letter-spacing:2px;">${cert.verificationCode}</strong></p>
+          <a href="${process.env.CLIENT_URL}/verify?code=${cert.verificationCode}"
+             style="display:inline-block;margin-top:16px;padding:12px 28px;background:#89B358;color:#fff;border-radius:50px;text-decoration:none;font-weight:bold;">
+            View Certificate
+          </a>
+        </div>
+      `,
+    }).catch(() => {});
+  } catch (e) {
+    console.error("[endSession] cert error:", e.message);
+  }
+
+  res.status(200).json({ message: "Session ended successfully", session });
 });
 
 // @desc    Cancel a live session

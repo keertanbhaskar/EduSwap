@@ -17,17 +17,21 @@ interface Mentor {
 export default function Marketplace() {
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [skill, setSkill] = useState("");
+  const [level, setLevel] = useState("");
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("");
 
-  const fetchMentors = async (skillFilter = "") => {
+  const fetchMentors = async (skillFilter = "", levelFilter = "") => {
     setLoading(true);
     setError("");
     try {
       const { data } = await api.get("/users/search", {
-        params: skillFilter ? { skill: skillFilter } : {},
+        params: {
+          ...(skillFilter ? { skill: skillFilter } : {}),
+          ...(levelFilter ? { level: levelFilter } : {}),
+        },
       });
       setMentors(data.mentors || data.users || []);
     } catch (err: any) {
@@ -61,11 +65,12 @@ export default function Marketplace() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSelectedSkill(skill);
-    fetchMentors(skill);
+    fetchMentors(skill, level);
   };
 
   const clearSearch = () => {
     setSkill("");
+    setLevel("");
     setSelectedSkill("");
     fetchMentors();
   };
@@ -95,25 +100,33 @@ export default function Marketplace() {
 
       {/* Search */}
       <form onSubmit={handleSearch} className="mb-8">
-        <div className="search-bar max-w-3xl mx-auto">
-          <HiSearch className="w-5 h-5 text-ink/40" />
-          <input
-            className="search-input"
-            placeholder="Search by skill (e.g. Python, Guitar, French...)"
-            value={skill}
-            onChange={(e) => setSkill(e.target.value)}
-          />
-          {selectedSkill && (
-            <button
-              type="button"
-              onClick={clearSearch}
-              className="px-3 py-1.5 rounded-pill bg-ink/10 text-xs font-medium text-ink/70 hover:bg-ink/20 transition-colors flex items-center gap-1"
-            >
-              {selectedSkill}
-              <HiX className="w-3 h-3" />
-            </button>
-          )}
-          <button type="submit" className="btn-primary btn-sm">
+        <div className="flex flex-col sm:flex-row gap-3 max-w-3xl mx-auto">
+          <div className="search-bar flex-1">
+            <HiSearch className="w-5 h-5 text-ink/40" />
+            <input
+              className="search-input"
+              placeholder="Search by skill (e.g. Python, Guitar, French...)"
+              value={skill}
+              onChange={(e) => setSkill(e.target.value)}
+            />
+            {selectedSkill && (
+              <button type="button" onClick={clearSearch}
+                className="px-3 py-1.5 rounded-pill bg-ink/10 text-xs font-medium text-ink/70 hover:bg-ink/20 transition-colors flex items-center gap-1">
+                {selectedSkill} <HiX className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+          <select
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            className="input-glass sm:w-40"
+          >
+            <option value="">Any level</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+          <button type="submit" className="btn-primary">
             Search
           </button>
         </div>

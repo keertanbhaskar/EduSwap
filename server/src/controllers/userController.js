@@ -53,13 +53,14 @@ const switchRole = asyncHandler(async (req, res) => {
 
 // @route GET /api/users/search?skill=python&location=..&minRating=4
 const searchMentors = asyncHandler(async (req, res) => {
-  const { skill, location, minRating, language, page = 1, limit = 12 } = req.query;
+  const { skill, level, location, minRating, language, page = 1, limit = 12 } = req.query;
   const filter = { roles: "mentor", isActive: true, isBanned: false };
 
-  if (skill) filter["skillsOffered.name"] = { $regex: skill, $options: "i" };
-  if (location) filter.location = { $regex: location, $options: "i" };
-  if (language) filter.languages = { $regex: language, $options: "i" };
-  if (minRating) filter.reputationScore = { $gte: Number(minRating) };
+  if (skill)     filter["skillsOffered.name"]  = { $regex: skill, $options: "i" };
+  if (level)     filter["skillsOffered.level"] = level;
+  if (location)  filter.location               = { $regex: location, $options: "i" };
+  if (language)  filter.languages              = { $regex: language, $options: "i" };
+  if (minRating) filter.reputationScore        = { $gte: Number(minRating) };
 
   const skip = (Number(page) - 1) * Number(limit);
   const [mentors, total] = await Promise.all([

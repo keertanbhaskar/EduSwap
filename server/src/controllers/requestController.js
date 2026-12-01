@@ -2,6 +2,17 @@ const asyncHandler = require("express-async-handler");
 const Request = require("../models/Request");
 const Notification = require("../models/Notification");
 const Skill = require("../models/Skill");
+const User = require("../models/User");
+const sendEmail = require("../utils/sendEmail");
+
+const emailBase = `
+  font-family: Arial, sans-serif;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 24px;
+  background: #f9f7f3;
+  border-radius: 12px;
+`;
 
 // @route POST /api/requests
 const createRequest = asyncHandler(async (req, res) => {
@@ -19,7 +30,6 @@ const createRequest = asyncHandler(async (req, res) => {
     message,
   });
 
-  // bump trending counter, creating the taxonomy entry if it doesn't exist yet
   await Skill.findOneAndUpdate(
     { name: new RegExp(`^${skillWanted}$`, "i") },
     { $inc: { requestCount: 1 }, $setOnInsert: { name: skillWanted, category: "General" } },
@@ -33,6 +43,31 @@ const createRequest = asyncHandler(async (req, res) => {
     body: `${req.user.name} wants to learn ${skillWanted} from you`,
     link: `/requests`,
   });
+
+  // ── Email notification to receiver ──────────────────────────────────────
+  const receiver = await User.findById(receiverId).select("name email");
+  if (receiver) {
+    sendEmail({
+      to: receiver.email,
+      subject: `📚 New skill request from ${req.user.name}`,
+      html: `
+        <div style="${emailBase}">
+          <h2 style="color:#89B358;">New Skill Exchange Request</h2>
+          <p>Hi <strong>${receiver.name}</strong>,</p>
+          <p><strong>${req.user.name}</strong> wants to learn
+             <strong style="color:#89B358;">${skillWanted}</strong> from you${
+               skillOffered ? ` and can offer <strong style="color:#E8412C;">${skillOffered}</strong> in return` : ""
+             }.</p>
+          ${message ? `<blockquote style="border-left:4px solid #89B358;padding:8px 16px;margin:16px 0;color:#555;">"${message}"</blockquote>` : ""}
+          <a href="${process.env.CLIENT_URL}/requests"
+             style="display:inline-block;margin-top:16px;padding:12px 28px;background:#89B358;color:#fff;border-radius:50px;text-decoration:none;font-weight:bold;">
+            View Request
+          </a>
+          <p style="color:#888;font-size:12px;margin-top:24px;">EduSwap — Trade Skills, Not Money</p>
+        </div>
+      `,
+    }).catch(() => {}); // fire-and-forget, never block the response
+  }
 
   res.status(201).json({ success: true, request });
 });
@@ -61,7 +96,7 @@ const respondToRequest = asyncHandler(async (req, res) => {
     throw new Error("action must be 'accepted' or 'rejected'");
   }
 
-  const request = await Request.findById(req.params.id);
+  const request = await Request.findById(req.params.id).populate("sender", "name email");
   if (!request) {
     res.status(404);
     throw new Error("Request not found");
@@ -75,12 +110,41 @@ const respondToRequest = asyncHandler(async (req, res) => {
   await request.save();
 
   await Notification.create({
-    user: request.sender,
+    user: request.sender._id,
     type: "request",
     title: `Your request was ${action}`,
     body: `Your request for ${request.skillWanted} was ${action} by ${req.user.name}`,
     link: `/requests`,
   });
+
+  // ── Email notification to sender ─────────────────────────────────────────
+  if (request.sender?.email) {
+    const isAccepted = action === "accepted";
+    sendEmail({
+      to: request.sender.email,
+      subject: isAccepted
+        ? `🎉 Your request was accepted by ${req.user.name}!`
+        : `Your skill request was not accepted`,
+      html: `
+        <div style="${emailBase}">
+          <h2 style="color:${isAccepted ? "#89B358" : "#E8412C"};">
+            Request ${isAccepted ? "Accepted! 🎉" : "Declined"}
+          </h2>
+          <p>Hi <strong>${request.sender.name}</strong>,</p>
+          <p>Your request to learn <strong>${request.skillWanted}</strong>
+             was <strong>${action}</strong> by <strong>${req.user.name}</strong>.</p>
+          ${isAccepted ? `
+            <p style="color:#555;">You can now schedule a live session!</p>
+            <a href="${process.env.CLIENT_URL}/requests"
+               style="display:inline-block;margin-top:16px;padding:12px 28px;background:#89B358;color:#fff;border-radius:50px;text-decoration:none;font-weight:bold;">
+              Schedule Session
+            </a>
+          ` : ""}
+          <p style="color:#888;font-size:12px;margin-top:24px;">EduSwap — Trade Skills, Not Money</p>
+        </div>
+      `,
+    }).catch(() => {});
+  }
 
   res.json({ success: true, request });
 });

@@ -137,6 +137,9 @@ export default function Login() {
             {/* Google OAuth */}
             <button
               type="button"
+              onClick={() => {
+                window.location.href = `${import.meta.env.VITE_API_URL || ""}/api/auth/google`;
+              }}
               className="w-full bg-white border border-ink/20 text-ink py-2.5 rounded-lg font-medium hover:bg-gray-50 transition-all flex items-center justify-center gap-2 text-sm"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
