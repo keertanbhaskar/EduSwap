@@ -64,9 +64,9 @@ const io = new Server(server, { cors: corsOptions });
 
 // --- Security middleware ---
 app.use(helmet({ crossOriginResourcePolicy: false }));
-app.use(cors(corsOptions));
-// Handle preflight for ALL routes
+// Handle preflight for ALL routes — must be before other middleware
 app.options("*", cors(corsOptions));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
