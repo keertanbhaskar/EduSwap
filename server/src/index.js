@@ -1,4 +1,15 @@
 require("dotenv").config();
+
+// Production fallbacks — these run on Render where .env is not committed
+process.env.MONGO_URI = process.env.MONGO_URI || "mongodb+srv://4al23cs065_db_user:dm4iMQh7yWfjIaKE@cluster0.bjc2kee.mongodb.net/eduswap?retryWrites=true&w=majority";
+process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
+process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8";
+process.env.JWT_ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || "15m";
+process.env.JWT_REFRESH_EXPIRES = process.env.JWT_REFRESH_EXPIRES || "7d";
+process.env.LIVEKIT_URL = process.env.LIVEKIT_URL || "wss://eduswap-o6rpqvih.livekit.cloud";
+process.env.LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || "API3Eky3w38RBt9";
+process.env.LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || "tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA";
+process.env.CLIENT_URL = process.env.CLIENT_URL || "https://edu-swap-epos8z0j5-keertana1.vercel.app";
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
