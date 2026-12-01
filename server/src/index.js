@@ -9,7 +9,7 @@ process.env.JWT_REFRESH_EXPIRES = process.env.JWT_REFRESH_EXPIRES || "7d";
 process.env.LIVEKIT_URL = process.env.LIVEKIT_URL || "wss://eduswap-o6rpqvih.livekit.cloud";
 process.env.LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || "API3Eky3w38RBt9";
 process.env.LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || "tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA";
-process.env.CLIENT_URL = process.env.CLIENT_URL || "https://edu-swap-epos8z0j5-keertana1.vercel.app";
+process.env.CLIENT_URL = process.env.CLIENT_URL || "https://edu-swap-wine.vercel.app";
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
@@ -55,28 +55,18 @@ initRedis();
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:3001",
-  "http://127.0.0.1:3001",
-  "https://eduswap.vercel.app",         // common Vercel project name
-  "https://eduswap-keertanbhaskar.vercel.app", // personal Vercel URL
-].filter(Boolean);
-
 const corsOptions = {
-  origin: true, // Allow ALL origins — safe behind Render's HTTPS
+  origin: true, // reflect request origin — allows all origins
   credentials: true,
 };
 
-const io = new Server(server, {
-  cors: corsOptions,
-});
+const io = new Server(server, { cors: corsOptions });
 
 // --- Security middleware ---
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors(corsOptions));
+// Handle preflight for ALL routes
+app.options("*", cors(corsOptions));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
