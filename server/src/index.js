@@ -10,6 +10,8 @@ process.env.LIVEKIT_URL = process.env.LIVEKIT_URL || "wss://eduswap-o6rpqvih.liv
 process.env.LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || "API3Eky3w38RBt9";
 process.env.LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || "tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA";
 process.env.CLIENT_URL = process.env.CLIENT_URL || "https://edu-swap-wine.vercel.app";
+
+// New Render URL (updated)
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
