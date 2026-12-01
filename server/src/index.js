@@ -57,37 +57,26 @@ initRedis();
 const app = express();
 const server = http.createServer(app);
 
-const corsOptions = {
-  origin: true, // reflect request origin — allows all origins
-  credentials: true,
-};
+const io = new Server(server, { cors: { origin: true, credentials: true } });
 
-const io = new Server(server, { cors: corsOptions });
-
-// --- Security middleware ---
-app.use(helmet({ crossOriginResourcePolicy: false, contentSecurityPolicy: false }));
-
-// CORS — must be first, before any other middleware
+// CORS — absolute first middleware, allows everything
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", req.headers.origin || "*");
-  res.header("Access-Control-Allow-Credentials", "true");
-  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Requested-With");
-  if (req.method === "OPTIONS") return res.sendStatus(200);
+  res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Requested-With,Accept");
+  if (req.method === "OPTIONS") { res.sendStatus(204); return; }
   next();
 });
-app.use(cors(corsOptions));
-// Handle preflight for ALL routes — must be before other middleware
-app.options("*", cors(corsOptions));
+
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(mongoSanitize());
-app.use(xss());
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+app.use(morgan("dev"));
 
-// Global rate limiter (per-route limiters add stricter caps, e.g. on /auth)
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
+// Global rate limiter
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 500 }));
 
 // --- Routes ---
 app.get("/api/health", (req, res) => res.json({ status: "ok", uptime: process.uptime() }));
