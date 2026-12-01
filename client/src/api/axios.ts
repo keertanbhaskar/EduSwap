@@ -7,7 +7,7 @@ import { setAccessToken, logout } from "../store/authSlice";
 //                  (set VITE_API_URL in Vercel environment variables)
 const BASE_URL = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api`
-  : "/api";
+  : "https://eduswap-server.onrender.com/api"; // production fallback
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -34,7 +34,7 @@ api.interceptors.response.use(
         try {
           const refreshUrl = import.meta.env.VITE_API_URL
             ? `${import.meta.env.VITE_API_URL}/api/auth/refresh`
-            : "/api/auth/refresh";
+            : "https://eduswap-server.onrender.com/api/auth/refresh";
           const { data } = await axios.post(refreshUrl, {}, { withCredentials: true });
           store.dispatch(setAccessToken(data.accessToken));
           queue.forEach((cb) => cb());
