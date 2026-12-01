@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import {
-  HiSearch,
-  HiStar,
-  HiLocationMarker,
-  HiCheckCircle,
-  HiUsers,
-  HiLightningBolt,
-  HiX
+  HiSearch, HiStar, HiLocationMarker, HiCheckCircle,
+  HiUsers, HiLightningBolt, HiX,
 } from "react-icons/hi";
 
 interface Mentor {
   _id: string;
   name: string;
-  avatar?: string;
   location?: string;
   reputationScore: number;
   skillsOffered: { name: string; level: string }[];
@@ -45,13 +39,9 @@ export default function Marketplace() {
 
   useEffect(() => {
     fetchMentors();
-  }, [useDummyData]);
+  }, []);
 
   const sendRequest = async (receiverId: string, skillWanted: string) => {
-    if (!skillWanted || !skillWanted.trim()) {
-      setError("Please select a skill to learn");
-      return;
-    }
     setRequesting(receiverId);
     try {
       await api.post("/requests", {
@@ -82,37 +72,28 @@ export default function Marketplace() {
 
   return (
     <div className="page-container">
-      {/* Header Section */}
+      {/* Header */}
       <div className="mb-8">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-display-sm md:text-display-md font-display mb-2">
-              Skill Marketplace
-            </h1>
-            <p className="text-body-lg text-ink/60">
-              Find a mentor teaching what you want to learn
-            </p>
-        </div>
+        <h1 className="text-display-sm md:text-display-md font-display mb-2">
+          Skill Marketplace
+        </h1>
+        <p className="text-body-lg text-ink/60">
+          Find a mentor teaching what you want to learn
+        </p>
       </div>
 
-      {/* Error Alert */}
+      {/* Error */}
       {error && (
         <div className="glass-card-strong p-4 mb-6 border-l-4 border-l-tomato flex items-start gap-3">
           <HiX className="w-5 h-5 text-tomato mt-0.5 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-tomato mb-1">Error</p>
-            <p className="text-sm text-ink/70">{error}</p>
-          </div>
-          <button 
-            onClick={() => setError("")}
-            className="text-ink/40 hover:text-ink/60 transition-colors"
-          >
-            <HiX className="w-5 h-5" />
+          <p className="text-sm text-ink/70 flex-1">{error}</p>
+          <button onClick={() => setError("")}>
+            <HiX className="w-5 h-5 text-ink/40" />
           </button>
         </div>
       )}
 
-      {/* Search Bar */}
+      {/* Search */}
       <form onSubmit={handleSearch} className="mb-8">
         <div className="search-bar max-w-3xl mx-auto">
           <HiSearch className="w-5 h-5 text-ink/40" />
@@ -138,34 +119,28 @@ export default function Marketplace() {
         </div>
       </form>
 
-      {/* Results Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2 text-sm text-ink/60">
-          <HiUsers className="w-5 h-5" />
-          <span>
-            {loading ? "Loading..." : `${mentors.length} mentor${mentors.length !== 1 ? 's' : ''} found`}
-          </span>
-        </div>
+      {/* Count */}
+      <div className="flex items-center gap-2 text-sm text-ink/60 mb-6">
+        <HiUsers className="w-5 h-5" />
+        <span>
+          {loading ? "Loading..." : `${mentors.length} mentor${mentors.length !== 1 ? "s" : ""} found`}
+        </span>
       </div>
 
-      {/* Mentors Grid */}
+      {/* Grid */}
       {loading ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="glass-card p-6">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="glass-card p-6 animate-pulse">
               <div className="flex items-center gap-3 mb-4">
-                <div className="skeleton w-14 h-14 rounded-full" />
+                <div className="w-14 h-14 rounded-full bg-ink/10" />
                 <div className="flex-1">
-                  <div className="skeleton h-4 w-32 mb-2" />
-                  <div className="skeleton h-3 w-24" />
+                  <div className="h-4 w-32 bg-ink/10 rounded mb-2" />
+                  <div className="h-3 w-24 bg-ink/10 rounded" />
                 </div>
               </div>
-              <div className="skeleton h-12 mb-4" />
-              <div className="flex gap-2 mb-4">
-                <div className="skeleton h-6 w-20 rounded-full" />
-                <div className="skeleton h-6 w-24 rounded-full" />
-              </div>
-              <div className="skeleton h-9 w-full rounded-pill" />
+              <div className="h-12 bg-ink/10 rounded mb-4" />
+              <div className="h-9 w-full bg-ink/10 rounded-pill" />
             </div>
           ))}
         </div>
@@ -174,9 +149,9 @@ export default function Marketplace() {
           <HiUsers className="empty-state-icon" />
           <p className="empty-state-title">No mentors found</p>
           <p className="empty-state-text">
-            {selectedSkill 
-              ? `No mentors teaching "${selectedSkill}" yet. Try a different search.`
-              : "No mentors available at the moment. Check back later!"}
+            {selectedSkill
+              ? `No mentors teaching "${selectedSkill}" yet.`
+              : "No mentors available yet. Add skills to your profile to appear here!"}
           </p>
           {selectedSkill && (
             <button onClick={clearSearch} className="btn-ghost mt-4">
@@ -202,7 +177,7 @@ export default function Marketplace() {
                 </div>
                 <div className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
                   <HiStar className="w-3.5 h-3.5" />
-                  {m.reputationScore.toFixed(1)}
+                  {(m.reputationScore || 0).toFixed(1)}
                 </div>
               </div>
 
@@ -226,14 +201,12 @@ export default function Marketplace() {
                     <span className="text-xs text-ink/40 italic">No skills listed</span>
                   )}
                   {m.skillsOffered.length > 3 && (
-                    <span className="badge-glass text-xs">
-                      +{m.skillsOffered.length - 3} more
-                    </span>
+                    <span className="badge-glass text-xs">+{m.skillsOffered.length - 3} more</span>
                   )}
                 </div>
               </div>
 
-              {/* Action Button */}
+              {/* Button */}
               <button
                 disabled={requesting === m._id || m.skillsOffered.length === 0}
                 onClick={() => {
