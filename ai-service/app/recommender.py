@@ -97,7 +97,9 @@ def _load_ranker():
     if os.path.exists(RANKER_PATH):
         try:
             import joblib
-            return joblib.load(RANKER_PATH)
+            model = joblib.load(RANKER_PATH)
+            print("[recommender] ✅ Loaded trained ranker model")
+            return model
         except Exception as e:
             print(f"[recommender] Could not load trained ranker ({e}); using fallback weights")
     return None
