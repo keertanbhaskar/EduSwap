@@ -12,7 +12,7 @@ const LiveSessions: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { sessions, loading, error } = useSelector((state: RootState) => state.liveSessions);
   const { user } = useSelector((state: RootState) => state.auth);
-  const isInstructor = Boolean(user?.roles?.includes("mentor") || user?.roles?.includes("instructor"));
+  const isInstructor = Boolean(user?.roles?.includes("mentor") || user?.roles?.includes("admin"));
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("");
 

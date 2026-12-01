@@ -1,4 +1,8 @@
+import { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
+import { useAppDispatch } from "./store/hooks";
+import { setCredentials, logout } from "./store/authSlice";
+import api from "./api/axios";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./pages/Landing";
@@ -17,6 +21,30 @@ import GenerateCertificate from "./pages/GenerateCertificate";
 import VerifyCertificate from "./pages/VerifyCertificate";
 
 export default function App() {
+  const dispatch = useAppDispatch();
+
+  // On every cold start try to restore the session from the httpOnly cookie.
+  // If /auth/refresh succeeds we get a fresh accessToken + user; if it fails
+  // (no cookie / expired) we just leave auth state as null — user stays on
+  // public pages until they log in manually.
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await api.post("/auth/refresh");
+        if (data.accessToken) {
+          // Fetch current user profile with the new token
+          const meRes = await api.get("/auth/me", {
+            headers: { Authorization: `Bearer ${data.accessToken}` },
+          });
+          dispatch(setCredentials({ user: meRes.data.user, accessToken: data.accessToken }));
+        }
+      } catch {
+        // No valid session — stays logged out silently
+        dispatch(logout());
+      }
+    })();
+  }, [dispatch]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />

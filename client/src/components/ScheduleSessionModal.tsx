@@ -38,28 +38,18 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
     // Only fetch students if no preselected student
     if (!preselectedStudentId) {
       api
-        .get("/users")
+        .get("/users/search")
         .then((res) => {
-          setStudents(res.data.users || []);
+          // searchMentors returns { mentors: [...] }
+          setStudents(res.data.mentors || res.data.users || []);
         })
         .catch((err) => {
           console.error("Failed to load students:", err);
-          
-          // Use dummy students as fallback for demo
-          const dummyStudents = [
-            { _id: 's1', name: 'Alex Thompson', email: 'alex.thompson@eduswap.demo' },
-            { _id: 's2', name: 'Jamie Rodriguez', email: 'jamie.rodriguez@eduswap.demo' },
-            { _id: 's3', name: 'Taylor Kim', email: 'taylor.kim@eduswap.demo' },
-            { _id: 's4', name: 'Morgan Chen', email: 'morgan.chen@eduswap.demo' },
-            { _id: 's5', name: 'Jordan Smith', email: 'jordan.smith@eduswap.demo' }
-          ];
-          setStudents(dummyStudents);
-          console.log("Using demo students for scheduling");
+          setStudents([]);
         })
         .finally(() => setLoadingStudents(false));
     }
 
-    // Always fetch skills
     api
       .get("/skills")
       .then((res) => {
@@ -67,17 +57,7 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
       })
       .catch((err) => {
         console.error("Failed to load skills:", err);
-        
-        // Use dummy skills as fallback
-        const dummySkills = [
-          { _id: 'skill-1', title: 'React.js' },
-          { _id: 'skill-2', title: 'Node.js' },
-          { _id: 'skill-3', title: 'UI/UX Design' },
-          { _id: 'skill-4', title: 'Python' },
-          { _id: 'skill-5', title: 'JavaScript' }
-        ];
-        setSkills(dummySkills);
-        console.log("Using demo skills for scheduling");
+        setSkills([]);
       })
       .finally(() => setLoadingSkills(false));
   }, [preselectedStudentId]);

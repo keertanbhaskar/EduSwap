@@ -111,18 +111,20 @@ async function storeTokenFamily(userId, familyId, expirySeconds = 604800) {
 }
 
 /**
- * Check if token family exists (for reuse detection)
+ * Check if token family exists (for reuse detection).
+ * Returns true when Redis is unavailable so the refresh endpoint stays
+ * functional without Redis — reuse detection is simply skipped.
  */
 async function checkTokenFamily(userId, familyId) {
   const redis = getRedis();
-  if (!redis) return false;
+  if (!redis) return true; // Redis down → assume valid, skip reuse detection
 
   try {
     const result = await redis.get(`token-family:${userId}:${familyId}`);
     return result === '1';
   } catch (error) {
     console.error('Redis check family error:', error.message);
-    return false;
+    return true; // On Redis error also assume valid
   }
 }
 

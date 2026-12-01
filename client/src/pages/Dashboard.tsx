@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAppSelector } from "../store/hooks";
 import api from "../api/axios";
-import { 
-  HiCalendar, 
-  HiClock, 
-  HiMail, 
-  HiStar, 
-  HiUserGroup,
-  HiSparkles,
-  HiArrowRight
+import {
+  HiCalendar, HiClock, HiMail, HiStar, HiUserGroup,
+  HiSparkles, HiArrowRight,
 } from "react-icons/hi";
 
 interface RequestItem {
@@ -18,91 +14,50 @@ interface RequestItem {
   sender?: { name: string };
   receiver?: { name: string };
 }
+
 interface SessionItem {
   _id: string;
-  skill: string;
-  scheduledAt: string;
+  title: string;
+  scheduledStartTime: string;
   status: string;
-  mentor: { name: string };
+  instructor: { name: string };
   student: { name: string };
 }
 
-// Dummy data for demonstration
-const DUMMY_REQUESTS: RequestItem[] = [
-  { _id: '1', skillWanted: 'React.js', status: 'pending', sender: { name: 'Sarah Johnson' } },
-  { _id: '2', skillWanted: 'Python Programming', status: 'pending', sender: { name: 'Michael Chen' } },
-  { _id: '3', skillWanted: 'UI/UX Design', status: 'accepted', sender: { name: 'Emma Williams' } },
-];
-
-const DUMMY_SESSIONS: SessionItem[] = [
-  { 
-    _id: '1', 
-    skill: 'JavaScript Fundamentals', 
-    scheduledAt: new Date(Date.now() + 86400000).toISOString(), // Tomorrow
-    status: 'scheduled',
-    mentor: { name: 'David Martinez' },
-    student: { name: 'Alex Thompson' }
-  },
-  { 
-    _id: '2', 
-    skill: 'Advanced CSS Techniques', 
-    scheduledAt: new Date(Date.now() + 172800000).toISOString(), // 2 days from now
-    status: 'scheduled',
-    mentor: { name: 'Lisa Anderson' },
-    student: { name: 'James Wilson' }
-  },
-  { 
-    _id: '3', 
-    skill: 'Node.js Backend Development', 
-    scheduledAt: new Date(Date.now() + 259200000).toISOString(), // 3 days from now
-    status: 'scheduled',
-    mentor: { name: 'Robert Kim' },
-    student: { name: 'Sophie Davis' }
-  },
-];
-
-// Single dashboard that renders mentor- or student-flavored widgets based on
-// the user's activeRole, switched live via the navbar toggle.
 export default function Dashboard() {
   const { user } = useAppSelector((s) => s.auth);
   const [incoming, setIncoming] = useState<RequestItem[]>([]);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [useDummyData] = useState(true); // Set to false to use real API data
 
   useEffect(() => {
     (async () => {
-      if (useDummyData) {
-        // Use dummy data for demonstration
-        setTimeout(() => {
-          setIncoming(DUMMY_REQUESTS);
-          setSessions(DUMMY_SESSIONS);
-          setLoading(false);
-        }, 800); // Simulate loading
-      } else {
-        // Use real API data
+      try {
         const [reqRes, sessRes] = await Promise.all([
           api.get("/requests/incoming"),
-          api.get("/sessions/mine"),
+          api.get("/live-sessions"),          // correct path — matches server route
         ]);
-        setIncoming(reqRes.data.requests);
-        setSessions(sessRes.data.sessions);
+        setIncoming(reqRes.data.requests || []);
+        setSessions(sessRes.data.sessions || []);
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+      } finally {
         setLoading(false);
       }
     })();
-  }, [useDummyData]);
+  }, []);
 
   const isMentor = user?.activeRole === "mentor";
   const upcoming = sessions.filter((s) => s.status === "scheduled");
 
   return (
     <div className="page-container">
-      {/* Welcome Section */}
+      {/* Welcome */}
       <div className="glass-hero p-8 md:p-10 mb-8">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-display-sm md:text-display-md text-white mb-2 font-display">
-              Welcome back, {user?.name?.split(" ")[0]}
+              Welcome back, {user?.name?.split(" ")[0]} 👋
             </h1>
             <p className="text-white/80 text-body-lg">
               You're viewing your{" "}
@@ -113,30 +68,29 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats Grid */}
+      {/* Stats */}
       <div className="grid md:grid-cols-3 gap-5 mb-8">
-        <StatCard 
+        <StatCard
           icon={<HiCalendar className="w-6 h-6 text-sage" />}
-          label="Upcoming sessions" 
-          value={upcoming.length} 
-          trend="+2 this week"
+          label="Upcoming sessions"
+          value={upcoming.length}
         />
-        <StatCard 
+        <StatCard
           icon={<HiMail className="w-6 h-6 text-tomato" />}
-          label={isMentor ? "Pending requests" : "Requests sent"} 
-          value={incoming.length}
+          label={isMentor ? "Pending requests" : "Requests sent"}
+          value={incoming.filter((r) => r.status === "pending").length}
         />
-        <StatCard 
+        <StatCard
           icon={<HiStar className="w-6 h-6 text-amber-500" />}
-          label="Reputation" 
-          value={(user?.reputationScore ?? 0).toFixed(1)} 
+          label="Reputation"
+          value={(user?.reputationScore ?? 0).toFixed(1)}
           subtitle="/ 5.0"
         />
       </div>
 
-      {/* Main Content Grid */}
+      {/* Main Grid */}
       <div className="grid lg:grid-cols-2 gap-6">
-        {/* Requests Panel */}
+        {/* Requests */}
         <section className="glass-card p-6">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
@@ -144,56 +98,42 @@ export default function Dashboard() {
                 <HiUserGroup className="w-5 h-5 text-tomato" />
               </div>
               <h2 className="font-semibold text-headline-md">
-                {isMentor ? "Pending student requests" : "Your requests"}
+                {isMentor ? "Pending requests" : "Your requests"}
               </h2>
             </div>
-            {incoming.length > 0 && (
-              <span className="badge-primary">{incoming.length}</span>
-            )}
+            <Link to="/requests" className="text-xs text-sage font-medium hover:underline">
+              View all
+            </Link>
           </div>
 
           {loading ? (
             <div className="space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="skeleton h-16 rounded-xl" />
-              ))}
+              {[1, 2, 3].map((i) => <div key={i} className="h-14 bg-ink/5 rounded-xl animate-pulse" />)}
             </div>
           ) : incoming.length === 0 ? (
             <div className="empty-state">
               <HiMail className="empty-state-icon" />
               <p className="empty-state-title">No requests yet</p>
               <p className="empty-state-text">
-                {isMentor 
-                  ? "Student requests will appear here" 
-                  : "Start exploring mentors in the marketplace"}
+                {isMentor ? "Student requests will appear here" : "Explore mentors in the marketplace"}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {incoming.map((r) => (
-                <div 
-                  key={r._id} 
-                  className="glass-card-subtle p-4 hover:bg-white/70 transition-all duration-200 cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-ink mb-1">
-                        {r.sender?.name}
-                      </p>
-                      <p className="text-sm text-ink/60">
-                        Wants to learn <span className="font-semibold text-sage">{r.skillWanted}</span>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`badge text-xs ${
-                        r.status === 'pending' ? 'badge-status-pending' : 
-                        r.status === 'accepted' ? 'badge-status-active' : 
-                        'badge-glass'
-                      }`}>
-                        {r.status}
-                      </span>
-                      <HiArrowRight className="w-4 h-4 text-ink/30 group-hover:text-ink/60 transition-colors" />
-                    </div>
+              {incoming.slice(0, 5).map((r) => (
+                <div key={r._id} className="glass-card-subtle p-4 flex items-center justify-between group">
+                  <div>
+                    <p className="text-sm font-medium text-ink">{r.sender?.name}</p>
+                    <p className="text-sm text-ink/60">
+                      Wants to learn <span className="font-semibold text-sage">{r.skillWanted}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`badge text-xs ${
+                      r.status === "pending" ? "badge-status-pending" :
+                      r.status === "accepted" ? "badge-status-active" : "badge-glass"
+                    }`}>{r.status}</span>
+                    <HiArrowRight className="w-4 h-4 text-ink/30 group-hover:text-ink/60 transition-colors" />
                   </div>
                 </div>
               ))}
@@ -201,62 +141,49 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Sessions Panel */}
+        {/* Sessions */}
         <section className="glass-card p-6">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-sage/10 flex items-center justify-center">
                 <HiCalendar className="w-5 h-5 text-sage" />
               </div>
-              <h2 className="font-semibold text-headline-md">
-                {isMentor ? "Today's & upcoming classes" : "Upcoming sessions"}
-              </h2>
+              <h2 className="font-semibold text-headline-md">Upcoming sessions</h2>
             </div>
-            {upcoming.length > 0 && (
-              <span className="badge-sage">{upcoming.length}</span>
-            )}
+            <Link to="/live-sessions" className="text-xs text-sage font-medium hover:underline">
+              View all
+            </Link>
           </div>
 
           {loading ? (
             <div className="space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="skeleton h-20 rounded-xl" />
-              ))}
+              {[1, 2, 3].map((i) => <div key={i} className="h-20 bg-ink/5 rounded-xl animate-pulse" />)}
             </div>
           ) : upcoming.length === 0 ? (
             <div className="empty-state">
               <HiCalendar className="empty-state-icon" />
               <p className="empty-state-title">No sessions scheduled</p>
               <p className="empty-state-text">
-                {isMentor 
-                  ? "Accepted requests will appear here" 
-                  : "Book a session to get started"}
+                {isMentor ? "Accept requests to schedule sessions" : "Book a session to get started"}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
-              {upcoming.map((s) => (
-                <div 
-                  key={s._id} 
-                  className="card-session group cursor-pointer"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-ink mb-1">{s.skill}</h3>
-                      <p className="text-sm text-ink/60">
-                        with {isMentor ? s.student.name : s.mentor.name}
-                      </p>
-                    </div>
-                    <span className="badge-status-active">Scheduled</span>
+              {upcoming.slice(0, 5).map((s) => (
+                <div key={s._id} className="glass-card-subtle p-4">
+                  <div className="flex items-start justify-between mb-2">
+                    <p className="font-semibold text-ink text-sm">{s.title}</p>
+                    <span className="badge-status-active text-xs">Scheduled</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-ink/50">
-                    <HiClock className="w-4 h-4" />
-                    <span>{new Date(s.scheduledAt).toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit'
-                    })}</span>
+                  <p className="text-xs text-ink/60 mb-1">
+                    with {isMentor ? s.student?.name : s.instructor?.name}
+                  </p>
+                  <div className="flex items-center gap-1 text-xs text-ink/50">
+                    <HiClock className="w-3.5 h-3.5" />
+                    {new Date(s.scheduledStartTime).toLocaleDateString("en-US", {
+                      month: "short", day: "numeric",
+                      hour: "numeric", minute: "2-digit",
+                    })}
                   </div>
                 </div>
               ))}
@@ -268,28 +195,13 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ 
-  icon, 
-  label, 
-  value, 
-  subtitle,
-  trend 
-}: { 
-  icon: React.ReactNode;
-  label: string; 
-  value: string | number;
-  subtitle?: string;
-  trend?: string;
-}) {
+function StatCard({
+  icon, label, value, subtitle,
+}: { icon: React.ReactNode; label: string; value: string | number; subtitle?: string }) {
   return (
     <div className="glass-stat group">
-      <div className="flex items-start justify-between mb-4">
-        <div className="p-2 rounded-xl bg-white/50 group-hover:bg-white/80 transition-colors">
-          {icon}
-        </div>
-        {trend && (
-          <span className="text-xs text-sage font-medium">{trend}</span>
-        )}
+      <div className="p-2 rounded-xl bg-white/50 group-hover:bg-white/80 transition-colors mb-4 w-fit">
+        {icon}
       </div>
       <p className="label-micro mb-1">{label}</p>
       <p className="text-display-sm font-display text-ink">

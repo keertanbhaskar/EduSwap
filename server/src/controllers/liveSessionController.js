@@ -57,8 +57,8 @@ exports.scheduleSession = asyncHandler(async (req, res) => {
 
   await session.save();
   await session.populate([
-    { path: "instructor", select: "name email profilePicture" },
-    { path: "student", select: "name email profilePicture" },
+    { path: "instructor", select: "name email avatar" },
+    { path: "student", select: "name email avatar" },
     { path: "skill", select: "title" },
   ]);
 
@@ -85,8 +85,8 @@ exports.getUserSessions = asyncHandler(async (req, res) => {
 
   const sessions = await LiveSession.find(query)
     .populate([
-      { path: "instructor", select: "name email profilePicture" },
-      { path: "student", select: "name email profilePicture" },
+      { path: "instructor", select: "name email avatar" },
+      { path: "student", select: "name email avatar" },
       { path: "skill", select: "title" },
     ])
     .sort({ scheduledStartTime: -1 });
@@ -105,8 +105,8 @@ exports.getSession = asyncHandler(async (req, res) => {
   const userId = req.user._id;
 
   const session = await LiveSession.findById(sessionId).populate([
-    { path: "instructor", select: "name email profilePicture" },
-    { path: "student", select: "name email profilePicture" },
+    { path: "instructor", select: "name email avatar" },
+    { path: "student", select: "name email avatar" },
     { path: "skill", select: "title" },
   ]);
 
@@ -332,8 +332,8 @@ exports.getInstructorSessions = asyncHandler(async (req, res) => {
 
   const sessions = await LiveSession.find(query)
     .populate([
-      { path: "instructor", select: "name email profilePicture" },
-      { path: "student", select: "name email profilePicture" },
+      { path: "instructor", select: "name email avatar" },
+      { path: "student", select: "name email avatar" },
       { path: "skill", select: "title" },
     ])
     .sort({ scheduledStartTime: -1 });

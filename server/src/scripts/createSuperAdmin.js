@@ -1,6 +1,10 @@
 require("dotenv").config();
-const bcrypt = require("bcryptjs");
 
+/**
+ * Seeds default users on first startup.
+ * Uses User.create() which triggers the pre-save bcrypt hook — passwords are
+ * hashed exactly ONCE. Do NOT pre-hash here with bcrypt.hashSync().
+ */
 async function run() {
   try {
     const mongoose = require("mongoose");
@@ -9,14 +13,15 @@ async function run() {
     }
 
     const User = require("../models/User");
-    const hash = (pw) => bcrypt.hashSync(pw, 10);
 
-    const users = [
+    const seeds = [
       {
         name: "Super Admin",
         email: "admin@eduswap.com",
-        password: hash("admin123456"),
+        password: "Admin@123456",        // plain — pre-save hook hashes it
         roles: ["admin"],
+        activeRole: "admin",
+        isEmailVerified: true,
         isVerified: true,
         skillsOffered: [],
         skillsWanted: [],
@@ -24,30 +29,34 @@ async function run() {
       {
         name: "Test Teacher",
         email: "teacher@test.com",
-        password: hash("test123"),
+        password: "Test@1234",           // plain — pre-save hook hashes it
         roles: ["mentor", "student"],
+        activeRole: "mentor",
+        isEmailVerified: true,
         isVerified: true,
-        skillsOffered: [],
+        skillsOffered: [{ name: "React.js", level: "advanced" }],
         skillsWanted: [],
       },
       {
         name: "Test Student",
         email: "student@test.com",
-        password: hash("test123"),
+        password: "Test@1234",           // plain — pre-save hook hashes it
         roles: ["student", "mentor"],
+        activeRole: "student",
+        isEmailVerified: true,
         isVerified: true,
         skillsOffered: [],
-        skillsWanted: [],
+        skillsWanted: [{ name: "React.js", level: "beginner" }],
       },
     ];
 
-    for (const u of users) {
-      const exists = await User.findOne({ email: u.email });
+    for (const seed of seeds) {
+      const exists = await User.findOne({ email: seed.email });
       if (!exists) {
-        await User.create(u);
-        console.log(`[Seed] ✅ Created user: ${u.email}`);
+        await User.create(seed);          // pre-save hook hashes password once
+        console.log(`[Seed] ✅ Created: ${seed.email}`);
       } else {
-        console.log(`[Seed] ⏭️  ${u.email} already exists`);
+        console.log(`[Seed] ⏭  Already exists: ${seed.email}`);
       }
     }
     console.log("[Seed] ✅ Default users ready.");
@@ -58,6 +67,7 @@ async function run() {
 
 module.exports = { run };
 
+// Allow direct execution: MONGO_URI=... node src/scripts/createSuperAdmin.js
 if (require.main === module) {
   const mongoose = require("mongoose");
   mongoose
