@@ -63,10 +63,20 @@ const corsOptions = {
 const io = new Server(server, { cors: corsOptions });
 
 // --- Security middleware ---
-app.use(helmet({ crossOriginResourcePolicy: false }));
+app.use(helmet({ crossOriginResourcePolicy: false, contentSecurityPolicy: false }));
+
+// CORS — must be first, before any other middleware
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", req.headers.origin || "*");
+  res.header("Access-Control-Allow-Credentials", "true");
+  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Requested-With");
+  if (req.method === "OPTIONS") return res.sendStatus(200);
+  next();
+});
+app.use(cors(corsOptions));
 // Handle preflight for ALL routes — must be before other middleware
 app.options("*", cors(corsOptions));
-app.use(cors(corsOptions));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
