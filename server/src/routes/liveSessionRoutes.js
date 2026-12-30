@@ -8,6 +8,8 @@ const {
   cancelSession,
   addFeedback,
   getInstructorSessions,
+  muteParticipant,
+  removeParticipant,
 } = require("../controllers/liveSessionController");
 const { protect } = require("../middleware/auth");
 
@@ -39,5 +41,9 @@ router.post("/:sessionId/cancel", cancelSession);
 
 // Add feedback to session
 router.post("/:sessionId/feedback", addFeedback);
+
+// Host controls during a call
+router.post("/:sessionId/participants/:identity/mute", muteParticipant);
+router.delete("/:sessionId/participants/:identity", removeParticipant);
 
 module.exports = router;

@@ -8,7 +8,7 @@ interface CertificatePreviewProps {
   courseName: string;
   skill: string;
   mentorName: string;
-  hoursCompleted: number;
+  hoursCompleted?: number;
   dateIssued: string;
   certificateId: string;
   onDownload?: () => void;
@@ -143,12 +143,9 @@ export default function CertificatePreview({
           <div className="w-full flex-1 flex flex-col items-center justify-center py-4">
             {/* Description */}
             <p className="text-sm text-ink/70 max-w-2xl mb-6 leading-relaxed">
-              For successfully completing <strong>{hoursCompleted} hours</strong> of intensive
-              training in{' '}
-              <strong>
-                {courseName} ({skill})
-              </strong>{' '}
-              and demonstrating exceptional dedication to continuous learning and skill mastery.
+              For successfully completing{hoursCompleted ? ` ${hoursCompleted} hours of` : ''} training in{' '}
+              <strong>{courseName === skill ? skill : `${courseName} (${skill})`}</strong>{' '}
+              and demonstrating dedication to continuous learning.
             </p>
 
             {/* Seal Badge */}
@@ -202,7 +199,7 @@ export default function CertificatePreview({
               {/* Verification Text */}
               <div className="text-left">
                 <p className="text-xs font-medium text-ink">
-                  Verify at: <span className="text-blue-600">eduswap.com/verify</span>
+                  Verify at: <span className="text-blue-600">{window.location.host}/verify</span>
                 </p>
                 <p className="text-xs text-ink/50 font-mono mt-0.5">
                   {certificateId}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import ChatBox from "../components/ChatBox";
+import { useAppSelector } from "../store/hooks";
 import {
   HiChat,
   HiSearch,
@@ -10,74 +11,29 @@ import {
   HiInbox
 } from "react-icons/hi";
 
-// Dummy data for demonstration
-const DUMMY_CHATS = [
-  {
-    _id: '1',
-    lastMessage: 'Thanks for the session! Looking forward to next week.',
-    updatedAt: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago
-    participants: ['user1', 'user2']
-  },
-  {
-    _id: '2',
-    lastMessage: 'Could we reschedule to Friday?',
-    updatedAt: new Date(Date.now() - 7200000).toISOString(), // 2 hours ago
-    participants: ['user1', 'user3']
-  },
-  {
-    _id: '3',
-    lastMessage: 'The React tutorial was super helpful!',
-    updatedAt: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
-    participants: ['user1', 'user4']
-  },
-  {
-    _id: '4',
-    lastMessage: 'Let me know when you\'re available this week.',
-    updatedAt: new Date(Date.now() - 172800000).toISOString(), // 2 days ago
-    participants: ['user1', 'user5']
-  }
-];
-
-const DUMMY_USERS = [
-  { _id: 'u1', name: 'Sarah Johnson', email: 'sarah.j@example.com' },
-  { _id: 'u2', name: 'Michael Chen', email: 'michael.c@example.com' },
-  { _id: 'u3', name: 'Emma Williams', email: 'emma.w@example.com' },
-  { _id: 'u4', name: 'David Martinez', email: 'david.m@example.com' },
-  { _id: 'u5', name: 'Lisa Anderson', email: 'lisa.a@example.com' }
-];
-
 export default function Chat() {
+  const myId = useAppSelector((state) => state.auth.user?._id);
   const [chats, setChats] = useState<any[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
-  const [useDummyData] = useState(true); // Set to false to use real API data
 
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
         
-        if (useDummyData) {
-          // Use dummy data for demonstration
-          setTimeout(() => {
-            setChats(DUMMY_CHATS);
-            setLoading(false);
-          }, 600); // Simulate loading
-        } else {
-          // Use real API data
-          const { data } = await api.get("/chats");
-          setChats(data.chats || []);
-          setLoading(false);
-        }
+        const { data } = await api.get("/chats");
+        setChats(data.chats || []);
+        setLoading(false);
       } catch (err) {
         console.error(err);
         setLoading(false);
       }
     })();
-  }, [useDummyData]);
+  }, []);
 
   const startChat = async (participantId: string) => {
     try {
@@ -99,22 +55,12 @@ export default function Chat() {
       return;
     }
     
-    if (useDummyData) {
-      // Filter dummy users
-      const filtered = DUMMY_USERS.filter(u => 
-        u.name.toLowerCase().includes(q.toLowerCase()) ||
-        u.email.toLowerCase().includes(q.toLowerCase())
-      );
-      setUsers(filtered);
-    } else {
-      // Use real API
-      try {
-        const { data } = await api.get(`/users/search?query=${encodeURIComponent(q)}`);
-        setUsers(data.users || []);
-      } catch (err) {
-        console.error(err);
-        setUsers([]);
-      }
+    try {
+      const { data } = await api.get("/users/search", { params: { role: "any", name: q.trim() } });
+      setUsers(data.mentors || []);
+    } catch (err) {
+      console.error(err);
+      setUsers([]);
     }
   };
 
@@ -177,8 +123,7 @@ export default function Chat() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-ink truncate">{u.name}</p>
-                              <p className="text-xs text-ink/50 truncate">{u.email}</p>
-                            </div>
+                                                          </div>
                           </button>
                         ))
                       )}
@@ -227,11 +172,11 @@ export default function Chat() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-sm font-medium text-ink truncate">
-                          Chat {c._id.slice(-6)}
+                          {c.participants?.find((p: any) => p._id !== myId)?.name ?? "Chat"}
                         </p>
-                        {c.updatedAt && (
+                        {c.lastMessageAt && (
                           <span className="text-xs text-ink/40 flex-shrink-0 ml-2">
-                            {new Date(c.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            {new Date(c.lastMessageAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </span>
                         )}
                       </div>

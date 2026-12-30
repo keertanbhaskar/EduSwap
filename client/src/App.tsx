@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { useAppDispatch } from "./store/hooks";
 import { setCredentials, logout } from "./store/authSlice";
 import api from "./api/axios";
@@ -17,11 +17,14 @@ import Chat from "./pages/Chat";
 import LiveSessions from "./pages/LiveSessions";
 import LiveSessionRoom from "./pages/LiveSessionRoom";
 import CourseDiary from "./pages/CourseDiary";
-import GenerateCertificate from "./pages/GenerateCertificate";
 import VerifyCertificate from "./pages/VerifyCertificate";
+import SkillTest from "./pages/SkillTest";
+import VerifyEmail from "./pages/VerifyEmail";
 
 export default function App() {
   const dispatch = useAppDispatch();
+  // Wait for the cookie check before routing, so refreshing a meeting link does not bounce to /login.
+  const [restoring, setRestoring] = useState(true);
 
   // On every cold start try to restore the session from the httpOnly cookie.
   // If /auth/refresh succeeds we get a fresh accessToken + user; if it fails
@@ -41,9 +44,15 @@ export default function App() {
       } catch {
         // No valid session — stays logged out silently
         dispatch(logout());
+      } finally {
+        setRestoring(false);
       }
     })();
   }, [dispatch]);
+
+  if (restoring) {
+    return <div className="min-h-screen flex items-center justify-center">Loading…</div>;
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -54,10 +63,12 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify" element={<VerifyCertificate />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/skill-test" element={<SkillTest />} />
             <Route path="/requests" element={<Requests />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/certificates" element={<Certificates />} />
@@ -65,7 +76,7 @@ export default function App() {
             <Route path="/live-sessions" element={<LiveSessions />} />
             <Route path="/live-session/:sessionId" element={<LiveSessionRoom />} />
             <Route path="/course-diary" element={<CourseDiary />} />
-            <Route path="/generate-certificate" element={<GenerateCertificate />} />
+            <Route path="/generate-certificate" element={<Navigate to="/certificates" replace />} />
           </Route>
         </Routes>
       </main>

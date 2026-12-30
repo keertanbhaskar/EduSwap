@@ -7,7 +7,7 @@ const sendEmail = require("../utils/sendEmail");
 const {
   generateAccessToken,
   generateRefreshToken,
-  setRefreshCookie,
+  setRefreshCookie, clearRefreshCookie,
 } = require("../utils/generateTokens");
 
 const registerSchema = z.object({
@@ -33,8 +33,8 @@ const register = asyncHandler(async (req, res) => {
     name: parsed.name,
     email: parsed.email,
     password: parsed.password,
-    roles: parsed.roles && parsed.roles.length ? parsed.roles : ["student"],
-    activeRole: parsed.roles && parsed.roles.length ? parsed.roles[0] : "student",
+    roles: ["student"], // "mentor" is earned through the teaching test
+    activeRole: "student",
     emailVerificationToken,
   });
 
@@ -110,7 +110,7 @@ const refresh = asyncHandler(async (req, res) => {
 
 // @route POST /api/auth/logout
 const logout = asyncHandler(async (req, res) => {
-  res.clearCookie("refreshToken", { path: "/api/auth/refresh" });
+  clearRefreshCookie(res);
   res.json({ success: true, message: "Logged out" });
 });
 

@@ -10,6 +10,7 @@ import { Badge } from './ui/Badge';
 const NAV_LINKS = [
   { to: '/dashboard',    label: 'Dashboard' },
   { to: '/marketplace',  label: 'Marketplace' },
+  { to: '/skill-test',   label: 'Teaching Test' },
   { to: '/requests',     label: 'Requests' },
   { to: '/live-sessions',label: 'Sessions' },
   { to: '/chat',         label: 'Chat' },
@@ -31,9 +32,13 @@ export default function Navbar() {
 
   const handleRoleSwitch = async () => {
     const next = user?.activeRole === 'mentor' ? 'student' : 'mentor';
-    const { data } = await api.put('/users/me/role', { activeRole: next });
-    dispatch(setActiveRole(data.user.activeRole));
-    navigate('/dashboard');
+    try {
+      const { data } = await api.put('/users/me/role', { activeRole: next });
+      dispatch(setActiveRole(data.user.activeRole));
+      navigate('/dashboard');
+    } catch {
+      navigate('/skill-test'); // becoming a mentor needs a passed test
+    }
   };
 
   const isActive = (to: string) =>

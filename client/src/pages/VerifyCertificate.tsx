@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import api from '../api/axios';
 import { HiSearch, HiCheckCircle, HiXCircle, HiAcademicCap } from 'react-icons/hi';
 
 export default function VerifyCertificate() {
@@ -6,59 +8,45 @@ export default function VerifyCertificate() {
   const [verifying, setVerifying] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
 
-  // Dummy certificate data for verification
-  const dummyCertificates: Record<string, any> = {
-    'CERT-RCT-2024-A1B2C3D4E5': {
-      valid: true,
-      studentName: 'Current User',
-      skill: 'React.js Fundamentals',
-      issuedDate: '2024-01-15',
-      instructor: 'Sarah Johnson',
-      hoursCompleted: 40,
-    },
-    'CERT-TS-2024-F6G7H8I9J0': {
-      valid: true,
-      studentName: 'Current User',
-      skill: 'Advanced TypeScript',
-      issuedDate: '2024-02-20',
-      instructor: 'Alex Kumar',
-      hoursCompleted: 30,
-    },
-    'CERT-UX-2024-K1L2M3N4O5': {
-      valid: true,
-      studentName: 'Current User',
-      skill: 'UI/UX Design Principles',
-      issuedDate: '2024-03-10',
-      instructor: 'Emma Williams',
-      hoursCompleted: 35,
-    },
-  };
-
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!certificateId.trim()) {
+  const verify = async (code: string) => {
+    if (!code.trim()) {
       setError('Please enter a certificate ID');
       return;
     }
-
     setVerifying(true);
     setError('');
     setResult(null);
-
-    // Simulate API call
-    setTimeout(() => {
-      const cert = dummyCertificates[certificateId.toUpperCase()];
-      
-      if (cert) {
-        setResult(cert);
-      } else {
-        setError('Certificate not found or invalid');
-      }
-      
+    try {
+      const { data } = await api.get(`/certificates/verify/${encodeURIComponent(code.trim().toUpperCase())}`);
+      const cert = data.certificate;
+      setResult({
+        valid: true,
+        studentName: cert.student?.name ?? 'Unknown',
+        skill: cert.skill,
+        issuedDate: cert.issuedAt,
+        instructor: cert.mentor?.name ?? 'Unknown',
+      });
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Certificate not found or invalid');
+    } finally {
       setVerifying(false);
-    }, 1000);
+    }
+  };
+
+  useEffect(() => {
+    const code = searchParams.get('code');
+    if (code) {
+      setCertificateId(code);
+      verify(code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    verify(certificateId);
   };
 
   return (
@@ -87,7 +75,7 @@ export default function VerifyCertificate() {
                   type="text"
                   value={certificateId}
                   onChange={(e) => setCertificateId(e.target.value)}
-                  placeholder="e.g., CERT-RCT-2024-A1B2C3D4E5"
+                  placeholder="Enter the verification code"
                   className="input-glass flex-1"
                 />
                 <button
@@ -173,10 +161,6 @@ export default function VerifyCertificate() {
                   </p>
                 </div>
                 <div>
-                  <p className="label-micro mb-1">Hours Completed</p>
-                  <p className="font-semibold text-ink">{result.hoursCompleted} hours</p>
-                </div>
-                <div>
                   <p className="label-micro mb-1">Certificate ID</p>
                   <p className="font-mono text-xs text-ink">{certificateId.toUpperCase()}</p>
                 </div>
@@ -215,7 +199,7 @@ export default function VerifyCertificate() {
                   1
                 </span>
                 <span>
-                  Locate the certificate ID at the bottom of the certificate (e.g., CERT-RCT-2024-A1B2C3D4E5)
+                  Locate the certificate ID at the bottom of the certificate (Enter the verification code)
                 </span>
               </li>
               <li className="flex gap-3">

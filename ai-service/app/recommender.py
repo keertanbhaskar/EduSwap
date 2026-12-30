@@ -54,7 +54,7 @@ def _semantic_similarity(query_terms: List[str], candidate_terms: List[str]) -> 
 
     # TF-IDF fallback
     try:
-        vec = TfidfVectorizer().fit([query_text, cand_text])
+        vec = TfidfVectorizer(token_pattern=r"[\w+#]+").fit([query_text, cand_text])
         tfidf = vec.transform([query_text, cand_text])
         sim = cosine_similarity(tfidf[0], tfidf[1])[0][0]
         return float(sim)
@@ -111,7 +111,7 @@ _ranker = None
 def score_candidate(requester: UserProfile, candidate: UserProfile) -> tuple[float, List[str], List[str]]:
     matched_skills = [
         s for s in candidate.skills_offered
-        if any(s.lower() in w.lower() or w.lower() in s.lower() for w in requester.skills_wanted)
+        if s.lower() in {w.lower() for w in requester.skills_wanted}
     ]
     skill_sim = _semantic_similarity(requester.skills_wanted, candidate.skills_offered)
     features = _feature_vector(requester, candidate, skill_sim)

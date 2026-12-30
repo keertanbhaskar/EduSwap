@@ -2,6 +2,8 @@ const asyncHandler = require("express-async-handler");
 const User = require("../models/User");
 const Review = require("../models/Review");
 
+const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // @route GET /api/users/:id  (public profile)
 const getUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
@@ -14,7 +16,9 @@ const getUserProfile = asyncHandler(async (req, res) => {
     .sort("-createdAt")
     .limit(20);
 
-  res.json({ success: true, user: user.toSafeJSON(), reviews });
+  // Public profile: leave out private contact and login details
+  const { email, lastLoginIP, lastLoginAt, ...publicUser } = user.toSafeJSON();
+  res.json({ success: true, user: publicUser, reviews });
 });
 
 // @route PUT /api/users/me
@@ -45,6 +49,10 @@ const switchRole = asyncHandler(async (req, res) => {
     throw new Error("activeRole must be 'student' or 'mentor'");
   }
   const user = req.user;
+  if (activeRole === "mentor" && !user.verifiedSkills?.length) {
+    res.status(403);
+    throw new Error("Pass a teaching test before switching to mentor");
+  }
   if (!user.roles.includes(activeRole)) user.roles.push(activeRole);
   user.activeRole = activeRole;
   await user.save();
@@ -53,18 +61,23 @@ const switchRole = asyncHandler(async (req, res) => {
 
 // @route GET /api/users/search?skill=python&location=..&minRating=4
 const searchMentors = asyncHandler(async (req, res) => {
-  const { skill, level, location, minRating, language, page = 1, limit = 12 } = req.query;
-  const filter = { roles: "mentor", isActive: true, isBanned: false };
+  const { skill, level, location, minRating, language, role, name, page = 1, limit = 12 } = req.query;
+  const filter = { roles: role === "student" ? "student" : "mentor", isActive: true, isBanned: false };
+  if (role === "any") delete filter.roles;
+  if (role && req.user) filter._id = { $ne: req.user._id };
+  // The marketplace only lists people who passed a test
+  if (!role) filter["verifiedSkills.0"] = { $exists: true };
+  if (name) filter.name = { $regex: escapeRegex(name), $options: "i" };
 
-  if (skill)     filter["skillsOffered.name"]  = { $regex: skill, $options: "i" };
+  if (skill)     filter["skillsOffered.name"]  = { $regex: escapeRegex(skill), $options: "i" };
   if (level)     filter["skillsOffered.level"] = level;
-  if (location)  filter.location               = { $regex: location, $options: "i" };
-  if (language)  filter.languages              = { $regex: language, $options: "i" };
+  if (location)  filter.location               = { $regex: escapeRegex(location), $options: "i" };
+  if (language)  filter.languages              = { $regex: escapeRegex(language), $options: "i" };
   if (minRating) filter.reputationScore        = { $gte: Number(minRating) };
 
   const skip = (Number(page) - 1) * Number(limit);
   const [mentors, total] = await Promise.all([
-    User.find(filter).select("-password").skip(skip).limit(Number(limit)).sort("-reputationScore"),
+    User.find(filter).select(role === "any" ? "name avatar" : role === "student" ? "name email avatar" : "-password -lastLoginIP -lastLoginAt").skip(skip).limit(Number(limit)).sort("-reputationScore"),
     User.countDocuments(filter),
   ]);
 

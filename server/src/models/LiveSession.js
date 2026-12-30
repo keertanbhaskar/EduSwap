@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const quizzes = require("../data/quizzes");
 
 const liveSessionSchema = new mongoose.Schema(
   {
@@ -17,6 +18,7 @@ const liveSessionSchema = new mongoose.Schema(
       ref: "Skill",
       required: false,
     },
+    language: { type: String },
     title: {
       type: String,
       required: true,
@@ -90,6 +92,14 @@ const liveSessionSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Show the taught language wherever the UI expects a skill
+liveSessionSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    if (ret.language && !ret.skill) ret.skill = { title: quizzes[ret.language]?.label ?? ret.language };
+    return ret;
+  },
+});
 
 // Index for finding sessions by instructor or student
 liveSessionSchema.index({ instructor: 1, createdAt: -1 });

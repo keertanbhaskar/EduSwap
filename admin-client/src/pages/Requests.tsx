@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HiMail, HiSearch, HiRefresh, HiCheckCircle, HiXCircle, HiClock } from 'react-icons/hi';
+import { HiSearch, HiRefresh, HiCheckCircle, HiXCircle, HiClock } from 'react-icons/hi';
 import api from '../api/axios';
 import AdminLayout from '../components/AdminLayout';
 

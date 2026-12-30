@@ -1,15 +1,20 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const { moderateContent } = require("../utils/contentModeration");
+const { isToxic } = require("../utils/aiModeration");
 const Chat = require("../models/Chat");
 const Message = require("../models/Message");
 const User = require("../models/User");
 
-// Very small heuristic moderation pass (placeholder for the AI-service toxicity model).
-// In production this calls POST {AI_SERVICE_URL}/moderate instead.
-const BLOCKED_PATTERNS = [/\b(idiot|stupid|dumb)\b/i];
-const moderate = (text) => {
-  const hit = BLOCKED_PATTERNS.find((re) => re.test(text));
-  return hit ? { flagged: true, reason: "profanity_filter" } : { flagged: false, reason: "" };
+// Checked on the server as well, because a client can skip the REST check.
+const moderate = async (text) => {
+  if (moderateContent(text).isViolation) return { flagged: true, reason: "keyword_filter" };
+  if (await isToxic(text)) return { flagged: true, reason: "toxicity_model" };
+  return { flagged: false, reason: "" };
 };
+
+const isMember = (chatId, userId) =>
+  mongoose.isValidObjectId(chatId) && Chat.exists({ _id: chatId, participants: userId });
 
 function initChatSocket(io) {
   io.use(async (socket, next) => {
@@ -30,7 +35,7 @@ function initChatSocket(io) {
     socket.join(`user:${socket.user._id}`);
 
     socket.on("chat:join", async ({ chatId }) => {
-      socket.join(`chat:${chatId}`);
+      if (await isMember(chatId, socket.user._id)) socket.join(`chat:${chatId}`);
     });
 
     socket.on("chat:typing", ({ chatId, isTyping }) => {
@@ -38,7 +43,8 @@ function initChatSocket(io) {
     });
 
     socket.on("chat:message", async ({ chatId, content, attachmentUrl, attachmentType }) => {
-      const { flagged, reason } = moderate(content || "");
+      if (!(await isMember(chatId, socket.user._id))) return;
+      const { flagged, reason } = await moderate(content || "");
 
       const message = await Message.create({
         chat: chatId,
@@ -58,6 +64,7 @@ function initChatSocket(io) {
 
       io.to(`chat:${chatId}`).emit("chat:message", {
         ...message.toObject(),
+        sender: { _id: socket.user._id, name: socket.user.name },
         content: flagged ? "[message hidden by moderation]" : content,
       });
     });

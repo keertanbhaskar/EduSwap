@@ -6,8 +6,8 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
-const MONGO_URI =
-  "mongodb+srv://4al23cs065_db_user:dm4iMQh7yWfjIaKE@cluster0.bjc2kee.mongodb.net/eduswap?retryWrites=true&w=majority";
+require("dotenv").config();
+const MONGO_URI = process.env.MONGO_URI;
 
 async function run() {
   console.log("🚀 Connecting to production MongoDB...");

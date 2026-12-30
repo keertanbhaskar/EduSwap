@@ -3,33 +3,19 @@
  * Detects abusive words, inappropriate content, and protects user privacy
  */
 
-// Comprehensive list of abusive/inappropriate words
-const ABUSIVE_WORDS = [
-  // Common abusive words (add more as needed)
-  "fuck", "shit", "bitch", "ass", "damn", "crap", "bastard", "whore",
-  "slut", "dick", "cock", "pussy", "cunt", "motherfucker", "asshole",
-  "bloody", "nigger", "faggot", "retard", "idiot", "stupid", "dumb",
-  "hate", "kill", "die", "suicide", "rape", "sex", "porn", "nude",
-  
-  // Variations and censored versions
-  "f**k", "sh*t", "b*tch", "a**", "d*mn", "f*ck", "sh!t", "b!tch",
-  "fck", "fuk", "sht", "btch", "azz", "asz",
-  
-  // Harassment words
-  "harass", "bully", "threaten", "attack", "abuse", "torture",
-  
-  // Spam indicators
-  "click here", "buy now", "limited offer", "make money fast",
-  "work from home", "mlm", "pyramid scheme",
-];
-
-// Severity levels for different word categories
+// Keyword pass only. Context-dependent words ("kill the process", "die", "attack")
+// are left to the trained model in ai-service.
 const SEVERITY_MAP = {
-  critical: ["rape", "kill", "suicide", "nigger", "faggot", "cunt", "motherfucker"],
-  high: ["fuck", "shit", "bitch", "whore", "slut", "dick", "cock", "pussy", "asshole"],
-  medium: ["damn", "crap", "bastard", "bloody", "retard", "idiot"],
-  low: ["stupid", "dumb", "hate"],
+  critical: ["nigger", "faggot"],
+  high: ["fuck", "fucking", "shit", "bitch", "whore", "slut", "dick", "cock", "pussy",
+         "cunt", "motherfucker", "asshole", "f**k", "f*ck", "sh*t", "sh!t", "b*tch", "b!tch"],
+  medium: ["bastard", "retard", "idiot"],
+  low: ["stupid", "dumb", "damn", "crap"],
 };
+const ABUSIVE_WORDS = Object.values(SEVERITY_MAP).flat();
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const wordRegex = (word) => new RegExp(`(?<![A-Za-z0-9])${escapeRegex(word)}(?![A-Za-z0-9])`, "gi");
 
 /**
  * Check if text contains abusive words
@@ -48,8 +34,8 @@ function checkAbusiveContent(text) {
 
   // Check for abusive words
   for (const word of ABUSIVE_WORDS) {
-    const regex = new RegExp(`\\b${word}\\b`, "gi");
-    if (regex.test(lowerText)) {
+    const regex = wordRegex(word);
+    if (lowerText.search(regex) !== -1) {
       detectedWords.push(word);
       
       // Determine severity
@@ -91,7 +77,7 @@ function getSeverityLevel(severity) {
  */
 function shouldAutoBlock(severity) {
   // Auto-block for critical and high severity offenses
-  return ["critical", "high"].includes(severity);
+  return severity === "critical"; // swearing is blocked, but never a permanent ban
 }
 
 /**

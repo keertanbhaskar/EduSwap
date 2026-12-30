@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   HiChartBar, HiUsers, HiVideoCamera, HiMail, HiAcademicCap,
   HiShieldCheck, HiSpeakerphone, HiClipboardList, HiCog,
-  HiLogout, HiMenu, HiX, HiBell,
+  HiLogout, HiMenu, HiBell,
 } from 'react-icons/hi';
 import { clearAuth, getAdmin } from '../utils/auth';
 

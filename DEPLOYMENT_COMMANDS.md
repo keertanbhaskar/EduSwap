@@ -97,8 +97,8 @@ railway add redis
 ### Set Environment Variables
 ```bash
 railway variables set LIVEKIT_URL=wss://eduswap-o6rpqvih.livekit.cloud
-railway variables set LIVEKIT_API_KEY=API3Eky3w38RBt9
-railway variables set LIVEKIT_API_SECRET=tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA
+railway variables set LIVEKIT_API_KEY=your_livekit_api_key
+railway variables set LIVEKIT_API_SECRET=your_livekit_api_secret
 railway variables set JWT_ACCESS_SECRET=your_secret_here
 railway variables set JWT_REFRESH_SECRET=your_secret_here
 railway variables set CLIENT_URL=https://your-client-domain.com
@@ -142,8 +142,8 @@ heroku addons:create heroku-redis:mini
 ### Set Environment Variables
 ```bash
 heroku config:set LIVEKIT_URL=wss://eduswap-o6rpqvih.livekit.cloud
-heroku config:set LIVEKIT_API_KEY=API3Eky3w38RBt9
-heroku config:set LIVEKIT_API_SECRET=tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA
+heroku config:set LIVEKIT_API_KEY=your_livekit_api_key
+heroku config:set LIVEKIT_API_SECRET=your_livekit_api_secret
 heroku config:set JWT_ACCESS_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 heroku config:set JWT_REFRESH_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 heroku config:set CLIENT_URL=https://your-client-domain.com

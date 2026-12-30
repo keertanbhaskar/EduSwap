@@ -10,8 +10,8 @@ Test video calling between two people (like Zoom/Google Meet) on your deployed E
 **LiveKit Credentials (Already Configured):**
 ```
 LIVEKIT_URL=wss://eduswap-o6rpqvih.livekit.cloud
-LIVEKIT_API_KEY=API3Eky3w38RBt9
-LIVEKIT_API_SECRET=tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA
+LIVEKIT_API_KEY=your_livekit_api_key
+LIVEKIT_API_SECRET=your_livekit_api_secret
 ```
 
 **Test Accounts Created:**
@@ -194,8 +194,8 @@ This creates fresh test users and session.
 1. Check `eduswap/server/.env` has:
    ```
    LIVEKIT_URL=wss://eduswap-o6rpqvih.livekit.cloud
-   LIVEKIT_API_KEY=API3Eky3w38RBt9
-   LIVEKIT_API_SECRET=tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA
+   LIVEKIT_API_KEY=your_livekit_api_key
+   LIVEKIT_API_SECRET=your_livekit_api_secret
    ```
 2. Restart server: `npm run dev`
 3. Clear browser cache

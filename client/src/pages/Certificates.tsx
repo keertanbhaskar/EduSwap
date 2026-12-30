@@ -6,69 +6,10 @@ import {
   HiBadgeCheck,
 } from "react-icons/hi";
 
-// Dummy data for demonstration
-const DUMMY_CERTIFICATES = [
-  {
-    _id: '1',
-    skill: 'React.js Fundamentals',
-    certificateType: 'completion',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-RCT-2024-A1B2C3D4E5',
-    issuedAt: new Date('2024-01-15').toISOString(),
-    createdAt: new Date('2024-01-15').toISOString()
-  },
-  {
-    _id: '2',
-    skill: 'Advanced TypeScript',
-    certificateType: 'mastery',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-TS-2024-F6G7H8I9J0',
-    issuedAt: new Date('2024-02-20').toISOString(),
-    createdAt: new Date('2024-02-20').toISOString()
-  },
-  {
-    _id: '3',
-    skill: 'UI/UX Design Principles',
-    certificateType: 'completion',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-UX-2024-K1L2M3N4O5',
-    issuedAt: new Date('2024-03-10').toISOString(),
-    createdAt: new Date('2024-03-10').toISOString()
-  },
-  {
-    _id: '4',
-    skill: 'Node.js Backend Development',
-    certificateType: 'completion',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-NODE-2024-P6Q7R8S9T0',
-    issuedAt: new Date('2024-04-05').toISOString(),
-    createdAt: new Date('2024-04-05').toISOString()
-  },
-  {
-    _id: '5',
-    skill: 'Python Data Science',
-    certificateType: 'mastery',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-PY-2024-U1V2W3X4Y5',
-    issuedAt: new Date('2024-05-12').toISOString(),
-    createdAt: new Date('2024-05-12').toISOString()
-  },
-  {
-    _id: '6',
-    skill: 'Git & GitHub Workflows',
-    certificateType: 'completion',
-    recipient: { name: 'Current User' },
-    verificationCode: 'CERT-GIT-2024-Z6A7B8C9D0',
-    issuedAt: new Date('2024-06-18').toISOString(),
-    createdAt: new Date('2024-06-18').toISOString()
-  }
-];
-
 export default function Certificates() {
   const [certs, setCerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [useDummyData] = useState(true); // Set to false to use real API data
 
   useEffect(() => {
     (async () => {
@@ -76,25 +17,16 @@ export default function Certificates() {
         setLoading(true);
         setError("");
         
-        if (useDummyData) {
-          // Use dummy data for demonstration
-          setTimeout(() => {
-            setCerts(DUMMY_CERTIFICATES);
-            setLoading(false);
-          }, 600); // Simulate loading
-        } else {
-          // Use real API data
-          const { data } = await api.get("/certificates/mine");
-          setCerts(data.certificates || []);
-          setLoading(false);
-        }
+        const { data } = await api.get("/certificates/mine");
+        setCerts(data.certificates || []);
+        setLoading(false);
       } catch (err: any) {
         console.error(err);
         setError(err.response?.data?.message || "Failed to load certificates");
         setLoading(false);
       }
     })();
-  }, [useDummyData]);
+  }, []);
 
   return (
     <div className="page-container">

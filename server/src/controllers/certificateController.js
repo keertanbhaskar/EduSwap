@@ -38,12 +38,16 @@ const issueCertificate = asyncHandler(async (req, res) => {
 
 // @route GET /api/certificates/verify/:code   (public verification endpoint)
 const verifyCertificate = asyncHandler(async (req, res) => {
-  const certificate = await Certificate.findOne({ verificationCode: req.params.code })
+  const certificate = await Certificate.findOne({ verificationCode: req.params.code.toUpperCase() })
     .populate("student", "name")
     .populate("mentor", "name");
-  if (!certificate) {
+  if (!certificate || certificate.isDeleted) {
     res.status(404);
     throw new Error("Certificate not found or invalid code");
+  }
+  if (certificate.isRevoked) {
+    res.status(410);
+    throw new Error("This certificate has been revoked");
   }
   res.json({ success: true, certificate, valid: true });
 });

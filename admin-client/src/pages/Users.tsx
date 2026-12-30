@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { HiUsers, HiSearch, HiCheckCircle, HiXCircle, HiMail, HiCalendar, HiBan, HiRefresh } from 'react-icons/hi';
+import { HiSearch, HiCheckCircle, HiXCircle, HiMail, HiCalendar, HiBan, HiRefresh } from 'react-icons/hi';
 import api from '../api/axios';
 import AdminLayout from '../components/AdminLayout';
 
-const API = 'http://localhost:5000/api/admin';
 
 interface User {
   _id: string;

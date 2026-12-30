@@ -76,6 +76,12 @@ router.post(
   adminController.issueCertificate
 );
 
+router.post(
+  "/certificates/:certificateId/revoke",
+  requirePermission("certificates", "revoke"),
+  adminController.revokeCertificate
+);
+
 // Admin management (super admin only)
 router.post(
   "/create",

@@ -10,16 +10,39 @@ Run:  python train_models.py
 import os
 import csv
 import json
-import random
+import re
 import numpy as np
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 os.makedirs(DATA_DIR, exist_ok=True)
+DATASET_PATH = os.path.join(DATA_DIR, "datasets", "davidson_hate_offensive.csv")
 
 
 # ─────────────────────────────────────────────
 # 1. TOXICITY CLASSIFIER
 # ─────────────────────────────────────────────
+
+def _read_seed():
+    path = os.path.join(DATA_DIR, "toxicity_train.csv")
+    with open(path, encoding="utf-8") as f:
+        rows = [(r["text"].strip(), int(r["label"])) for r in csv.DictReader(f)]
+    return [r for r in rows if r[0]]
+
+
+def _read_public():
+    """Davidson et al. classes: 0 hate, 1 offensive, 2 neither -> 1 toxic, 0 clean."""
+    if not os.path.exists(DATASET_PATH):
+        from download_dataset import download
+        download()  # raises if offline, so we never silently train on the tiny seed file
+    with open(DATASET_PATH, encoding="utf-8") as f:
+        rows = []
+        for r in csv.DictReader(f):
+            # drop retweet markers, user handles and links, which the model should not learn
+            text = re.sub(r"\bRT\b|@\w+|https?://\S+|&#?\w+;", " ", r["tweet"]).strip()
+            if text:
+                rows.append((text, 0 if r["class"] == "2" else 1))
+    return rows
+
 
 def train_toxicity_model():
     print("\n── Training Toxicity Classifier ──")
@@ -27,71 +50,37 @@ def train_toxicity_model():
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline
-    from sklearn.model_selection import cross_val_score
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import classification_report
     import joblib
 
-    csv_path = os.path.join(DATA_DIR, "toxicity_train.csv")
-    if not os.path.exists(csv_path):
-        print("  ✗ toxicity_train.csv not found — skipping")
-        return
+    public, seed = _read_public(), _read_seed()
+    texts, labels = zip(*public)
+    print(f"  Public dataset: {len(texts)} rows ({sum(labels)} toxic / {len(labels) - sum(labels)} clean)")
 
-    texts, labels = [], []
-    with open(csv_path, encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            text = row.get("text", "").strip()
-            label = int(row.get("label", 0))
-            if text:
-                texts.append(text)
-                labels.append(label)
-
-    print(f"  Loaded {len(texts)} samples  "
-          f"({labels.count(1)} toxic / {labels.count(0)} clean)")
+    # Hold out 20% of the public data; the seed rows are used for training only
+    x_train, x_test, y_train, y_test = train_test_split(
+        texts, labels, test_size=0.2, random_state=42, stratify=labels
+    )
+    x_train = list(x_train) + [t for t, _ in seed]
+    y_train = list(y_train) + [y for _, y in seed]
 
     pipeline = Pipeline([
-        ("tfidf", TfidfVectorizer(
-            ngram_range=(1, 2),
-            max_features=10000,
-            sublinear_tf=True,
-            strip_accents="unicode",
-            analyzer="word",
-        )),
-        ("clf", LogisticRegression(
-            C=1.0,
-            max_iter=1000,
-            class_weight="balanced",
-            solver="lbfgs",
-        )),
+        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), max_features=30000, min_df=2,
+                                  sublinear_tf=True, strip_accents="unicode")),
+        ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
     ])
+    pipeline.fit(x_train, y_train)
 
-    # 5-fold cross-validation
-    scores = cross_val_score(pipeline, texts, labels, cv=5, scoring="f1")
-    print(f"  CV F1: {scores.mean():.3f} ± {scores.std():.3f}")
-
-    # Train on full dataset
-    pipeline.fit(texts, labels)
+    predicted = (pipeline.predict_proba(list(x_test))[:, 1] > 0.55).astype(int)  # serving threshold
+    print(classification_report(y_test, predicted, target_names=["clean", "toxic"], digits=3))
+    with open(os.path.join(DATA_DIR, "toxicity_metrics.json"), "w") as f:
+        json.dump(classification_report(y_test, predicted, target_names=["clean", "toxic"],
+                                        output_dict=True), f, indent=2)
 
     out = os.path.join(DATA_DIR, "toxicity_model.joblib")
     joblib.dump(pipeline, out)
     print(f"  ✓ Saved → {out}")
-
-    # Quick sanity check
-    test_cases = [
-        ("you are so stupid and worthless", 1),
-        ("thanks for the great session today", 0),
-        ("kill yourself you idiot", 1),
-        ("can we reschedule our meeting", 0),
-        ("i hate you get out of here", 1),
-        ("i really enjoyed learning from you", 0),
-    ]
-    correct = 0
-    for text, expected in test_cases:
-        pred = pipeline.predict([text])[0]
-        ok = "✓" if pred == expected else "✗"
-        print(f"  {ok}  [{pred}] {text[:55]}")
-        if pred == expected:
-            correct += 1
-    print(f"  Sanity: {correct}/{len(test_cases)} correct")
 
 
 # ─────────────────────────────────────────────

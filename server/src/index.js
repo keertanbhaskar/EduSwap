@@ -1,17 +1,18 @@
 require("dotenv").config();
 
-// Production fallbacks — these run on Render where .env is not committed
-process.env.MONGO_URI = process.env.MONGO_URI || "mongodb+srv://4al23cs065_db_user:dm4iMQh7yWfjIaKE@cluster0.bjc2kee.mongodb.net/eduswap?retryWrites=true&w=majority";
-process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
-process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8x7w6v5u4z9y8";
+// Secrets come only from the environment (server/.env locally, dashboard vars when hosted).
+const REQUIRED_ENV = [
+  "MONGO_URI", "JWT_SECRET", "JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET",
+  "LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET",
+];
+const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missing.length) {
+  throw new Error(`Missing environment variables: ${missing.join(", ")}`);
+}
 process.env.JWT_ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || "15m";
 process.env.JWT_REFRESH_EXPIRES = process.env.JWT_REFRESH_EXPIRES || "7d";
-process.env.LIVEKIT_URL = process.env.LIVEKIT_URL || "wss://eduswap-o6rpqvih.livekit.cloud";
-process.env.LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || "API3Eky3w38RBt9";
-process.env.LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || "tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA";
-process.env.CLIENT_URL = process.env.CLIENT_URL || "https://edu-swap-wine.vercel.app";
+process.env.CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
 
-// New Render URL (updated)
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
@@ -48,19 +49,36 @@ try {
 
 connectDB().then(() => {
   // Auto-seed default users on first startup (safe — skips if already exist)
-  require("./scripts/createSuperAdmin").run().catch((e) =>
-    console.warn("[Seed] Skipped:", e.message)
-  );
+  // Demo accounts have publicly known passwords, so seeding is opt-in for local use.
+  if (process.env.SEED_DEMO_USERS === "true") {
+    require("./scripts/createSuperAdmin").run().catch((e) =>
+      console.warn("[Seed] Skipped:", e.message)
+    );
+  }
 });
 initRedis();
 
 const app = express();
 const server = http.createServer(app);
 
-const io = new Server(server, { cors: { origin: true, credentials: true } });
+// In production only our own frontends may call the API, because the login cookie is cross-site.
+const allowedOrigins = [process.env.CLIENT_URL, process.env.ADMIN_URL]
+  .filter(Boolean)
+  .map((url) => url.replace(/\/$/, ""));
+const isAllowedOrigin = (origin) =>
+  !origin || process.env.NODE_ENV !== "production" || allowedOrigins.includes(origin);
 
-// CORS — absolute first middleware, allows everything
+// Behind Render's proxy, so the rate limiter sees real client addresses
+app.set("trust proxy", 1);
+
+const io = new Server(server, {
+  cors: { origin: allowedOrigins.length ? allowedOrigins : true, credentials: true },
+  allowRequest: (req, done) => done(null, isAllowedOrigin(req.headers.origin)),
+});
+
+// CORS — absolute first middleware
 app.use((req, res, next) => {
+  if (!isAllowedOrigin(req.headers.origin)) { res.sendStatus(403); return; }
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
@@ -88,6 +106,7 @@ app.use("/api/v2/auth", authRoutesV2);
 app.use("/api/auth", authRoutes);
 
 app.use("/api/users", userRoutes);
+app.use("/api/tests", require("./routes/testRoutes"));
 app.use("/api/skills", skillRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/sessions", sessionRoutes);

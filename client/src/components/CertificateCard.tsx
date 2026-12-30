@@ -1,21 +1,9 @@
 import { HiAcademicCap, HiBadgeCheck, HiDownload, HiCalendar } from "react-icons/hi";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import CertificatePreview from "./CertificatePreview";
 
 export default function CertificateCard({ cert }: { cert: any }) {
-  const navigate = useNavigate();
-  
-  const handleDownload = () => {
-    // Navigate to certificate generation page with this certificate's data
-    const params = new URLSearchParams({
-      studentName: cert.recipient?.name || cert.student?.name || 'Student Name',
-      courseName: cert.skill || 'Course',
-      skill: cert.skill || 'Skill',
-      hours: '40', // Default hours
-      certificateId: cert.verificationCode || cert._id,
-    });
-    
-    navigate(`/generate-certificate?${params.toString()}`);
-  };
+  const [showPreview, setShowPreview] = useState(false);
 
   return (
     <div className="card-certificate group">
@@ -68,12 +56,25 @@ export default function CertificateCard({ cert }: { cert: any }) {
 
       {/* Download Button */}
       <button
-        onClick={handleDownload}
+        onClick={() => setShowPreview(true)}
         className="btn-primary w-full"
       >
         <HiDownload className="w-4 h-4" />
         Download Certificate
       </button>
+      {showPreview && (
+        <div className="fixed inset-0 z-[60] overflow-auto bg-black/70 p-4">
+          <button onClick={() => setShowPreview(false)} className="btn-ghost bg-white mb-3">Close</button>
+          <CertificatePreview
+            studentName={cert.recipient?.name || cert.student?.name || "Student"}
+            courseName={cert.skill}
+            skill={cert.skill}
+            mentorName={cert.mentor?.name || "Instructor"}
+            dateIssued={cert.issuedAt || cert.createdAt}
+            certificateId={cert.verificationCode}
+          />
+        </div>
+      )}
     </div>
   );
 }

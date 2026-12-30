@@ -28,8 +28,10 @@ export default function ChatBox({ chatId }: { chatId: string | null }) {
     if (!chatId) return;
 
     const token = store.getState().auth.accessToken;
-    const socket = io(undefined as any, {
-      // connect to current origin
+    const socketUrl =
+      import.meta.env.VITE_API_URL ||
+      (import.meta.env.DEV ? window.location.origin : "https://eduswap-server-h9jb.onrender.com");
+    const socket = io(socketUrl, {
       auth: { token },
       autoConnect: true,
     });

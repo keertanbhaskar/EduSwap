@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { clearAuth, getToken, setAuth } from './utils/auth';
+import { clearAuth, getToken } from './utils/auth';
 import api from './api/axios';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';

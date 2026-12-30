@@ -107,8 +107,8 @@ git push -u origin main
    | `JWT_ACCESS_SECRET` | run the generator below |
    | `JWT_REFRESH_SECRET` | run the generator below (different value!) |
    | `CLIENT_URL` | leave for now — we'll set it after Vercel (Step 4) |
-   | `LIVEKIT_API_KEY` | `API3Eky3w38RBt9` |
-   | `LIVEKIT_API_SECRET` | `tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA` |
+   | `LIVEKIT_API_KEY` | `your_livekit_api_key` |
+   | `LIVEKIT_API_SECRET` | `your_livekit_api_secret` |
 
    Generate JWT secrets (run twice, use both values):
    ```bash

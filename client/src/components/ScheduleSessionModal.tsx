@@ -17,7 +17,7 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     studentId: preselectedStudentId || "",
-    skillId: "",
+    language: "",
     title: "",
     description: "",
     scheduledStartTime: "",
@@ -38,7 +38,7 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
     // Only fetch students if no preselected student
     if (!preselectedStudentId) {
       api
-        .get("/users/search")
+        .get("/users/search", { params: { role: "student", limit: 200 } })
         .then((res) => {
           // searchMentors returns { mentors: [...] }
           setStudents(res.data.mentors || res.data.users || []);
@@ -51,14 +51,9 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
     }
 
     api
-      .get("/skills")
-      .then((res) => {
-        setSkills(res.data.skills || []);
-      })
-      .catch((err) => {
-        console.error("Failed to load skills:", err);
-        setSkills([]);
-      })
+      .get("/tests")
+      .then((res) => setSkills((res.data.tests || []).filter((t: any) => t.passed)))
+      .catch(() => setError("Failed to load your verified languages"))
       .finally(() => setLoadingSkills(false));
   }, [preselectedStudentId]);
 
@@ -84,6 +79,10 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
       setError("Please enter a session title");
       return;
     }
+    if (!formData.language) {
+      setError("Select a language you have passed the test for");
+      return;
+    }
     if (!formData.scheduledStartTime) {
       setError("Please select a start time");
       return;
@@ -98,7 +97,7 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
 
     onSchedule({
       studentId: formData.studentId,
-      skillId: formData.skillId || undefined,
+      language: formData.language,
       title: formData.title,
       description: formData.description,
       scheduledStartTime: new Date(formData.scheduledStartTime).toISOString(),
@@ -194,21 +193,26 @@ const ScheduleSessionModal: React.FC<ScheduleSessionModalProps> = ({
           <div>
             <label className="label mb-2 flex items-center gap-2">
               <HiAcademicCap className="w-4 h-4 text-sage" />
-              Select Skill (Optional)
+              Language *
             </label>
+            {!loadingSkills && skills.length === 0 && (
+              <p className="text-sm text-tomato mb-2">
+                Pass a <a href="/skill-test" className="underline">teaching test</a> before scheduling.
+              </p>
+            )}
             {loadingSkills ? (
-              <div className="text-ink/60 text-sm">Loading skills...</div>
+              <div className="text-ink/60 text-sm">Loading languages...</div>
             ) : (
               <select
-                name="skillId"
-                value={formData.skillId}
+                name="language"
+                value={formData.language}
                 onChange={handleChange}
                 className="input-glass w-full"
               >
-                <option value="">Choose a skill</option>
+                <option value="">Choose a language</option>
                 {skills.map((skill) => (
-                  <option key={skill._id} value={skill._id}>
-                    {skill.title}
+                  <option key={skill.id} value={skill.id}>
+                    {skill.label}
                   </option>
                 ))}
               </select>

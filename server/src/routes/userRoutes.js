@@ -4,16 +4,8 @@ const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.get("/search", searchMentors);
-// List all users (for ScheduleSessionModal student dropdown)
-router.get("/", protect, async (req, res) => {
-  const User = require("../models/User");
-  const users = await User.find({ isBanned: false, isActive: true })
-    .select("name email avatar roles")
-    .limit(100)
-    .lean();
-  res.json({ success: true, users });
-});
+router.get("/search", protect, searchMentors); // returns user details, so login is required
+router.get("/recommended", protect, require("../controllers/recommendController").recommended);
 router.put("/me", protect, updateProfile);
 router.put("/me/role", protect, switchRole);
 router.get("/:id", getUserProfile);

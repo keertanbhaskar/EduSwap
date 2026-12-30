@@ -95,8 +95,8 @@ const register = asyncHandler(async (req, res) => {
     name: parsed.name,
     email: parsed.email,
     password: parsed.password,
-    roles: parsed.roles && parsed.roles.length ? parsed.roles : ["student"],
-    activeRole: parsed.roles && parsed.roles.length ? parsed.roles[0] : "student",
+    roles: ["student"], // "mentor" is earned through the teaching test
+    activeRole: "student",
     emailOTP: otp,
     emailOTPExpires: expiresAt,
   });

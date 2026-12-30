@@ -1,15 +1,30 @@
 const asyncHandler = require("express-async-handler");
-const { AccessToken } = require("livekit-server-sdk");
+const { AccessToken, RoomServiceClient, TrackType } = require("livekit-server-sdk");
+const mongoose = require("mongoose");
 const LiveSession = require("../models/LiveSession");
 const User = require("../models/User");
 const Certificate = require("../models/Certificate");
 const sendEmail = require("../utils/sendEmail");
+const quizzes = require("../data/quizzes");
 
 const POPULATE_PARTICIPANTS = [
   { path: "instructor", select: "name email avatar" },
   { path: "student",    select: "name email avatar" },
   { path: "skill",      select: "title" },
 ];
+
+// Works for both raw ObjectIds and populated user documents
+const idOf = (ref) => String(ref?._id || ref);
+const isHost = (session, userId) => idOf(session.instructor) === String(userId);
+const isParticipant = (session, userId) =>
+  isHost(session, userId) || idOf(session.student) === String(userId);
+
+const roomService = () =>
+  new RoomServiceClient(
+    process.env.LIVEKIT_URL.replace(/^ws/, "http"),
+    process.env.LIVEKIT_API_KEY,
+    process.env.LIVEKIT_API_SECRET
+  );
 
 // Generate LiveKit access token
 // Note: livekit-server-sdk v2+ takes identity/name in the constructor options,
@@ -21,7 +36,7 @@ const generateLiveKitToken = async (roomName, participantName, participantId) =>
     {
       identity: participantId,
       name: participantName,
-      ttl: "10h",
+      ttl: "4h",
     }
   );
 
@@ -40,14 +55,28 @@ const generateLiveKitToken = async (roomName, participantName, participantId) =>
 // @route   POST /api/live-sessions
 // @access  Private
 exports.scheduleSession = asyncHandler(async (req, res) => {
-  const { studentId, skillId, title, description, scheduledStartTime } =
+  const { studentId, language, title, description, scheduledStartTime } =
     req.body;
   const instructorId = req.user._id;
+
+  if (String(studentId) === String(instructorId)) {
+    return res.status(400).json({ message: "You cannot schedule a session with yourself" });
+  }
+  if (!mongoose.isValidObjectId(studentId)) {
+    return res.status(400).json({ message: "Please select a student" });
+  }
 
   // Validate student exists
   const student = await User.findById(studentId);
   if (!student) {
     return res.status(404).json({ message: "Student not found" });
+  }
+
+  if (!req.user.verifiedSkills?.some((s) => s.language === language)) {
+    return res.status(403).json({ message: "Pass the test for this language before teaching it" });
+  }
+  if (!title || Number.isNaN(Date.parse(scheduledStartTime))) {
+    return res.status(400).json({ message: "Title and start time are required" });
   }
 
   // Create unique room name
@@ -56,7 +85,7 @@ exports.scheduleSession = asyncHandler(async (req, res) => {
   const session = new LiveSession({
     instructor: instructorId,
     student: studentId,
-    skill: skillId || null,
+    language,
     title,
     description,
     scheduledStartTime,
@@ -123,10 +152,7 @@ exports.getSession = asyncHandler(async (req, res) => {
   }
 
   // Check if user is participant
-  if (
-    session.instructor.toString() !== userId.toString() &&
-    session.student.toString() !== userId.toString()
-  ) {
+  if (!isParticipant(session, userId)) {
     return res.status(403).json({
       message: "You are not authorized to view this session",
     });
@@ -150,13 +176,14 @@ exports.getSessionToken = asyncHandler(async (req, res) => {
   }
 
   // Check if user is participant
-  if (
-    session.instructor.toString() !== userId.toString() &&
-    session.student.toString() !== userId.toString()
-  ) {
+  if (!isParticipant(session, userId)) {
     return res.status(403).json({
       message: "You are not authorized to join this session",
     });
+  }
+
+  if (session.status === "completed" || session.status === "cancelled") {
+    return res.status(409).json({ message: `This session is ${session.status}` });
   }
 
   // Update session status if not already started
@@ -213,6 +240,10 @@ exports.endSession = asyncHandler(async (req, res) => {
     });
   }
 
+  if (session.status !== "ongoing" && session.status !== "scheduled") {
+    return res.status(409).json({ message: `This session is already ${session.status}` });
+  }
+
   session.status = "completed";
   session.endTime = new Date();
 
@@ -228,9 +259,17 @@ exports.endSession = asyncHandler(async (req, res) => {
   await session.save();
   await session.populate(POPULATE_PARTICIPANTS);
 
+  // Disconnect everyone still in the call. A room nobody joined does not exist, so ignore errors.
+  await roomService()
+    .deleteRoom(session.livekitRoomName)
+    .catch((e) => console.warn("[endSession] deleteRoom:", e.message));
+
   // ── Auto-generate certificate for the student ───────────────────────────
-  try {
-    const skillTitle = session.skill?.title || "Skill Exchange";
+  const studentJoined = session.participants.some((p) => idOf(p.userId) === idOf(session.student));
+  if (studentJoined) await User.updateOne({ _id: idOf(session.instructor) }, { $inc: { totalSessionsCompleted: 1 } });
+  let certificateIssued = false;
+  if (studentJoined) try {
+    const skillTitle = quizzes[session.language]?.label || session.skill?.title || "Skill Exchange";
     const cert = await Certificate.create({
       session:         session._id,
       student:         session.student._id,
@@ -239,6 +278,7 @@ exports.endSession = asyncHandler(async (req, res) => {
       certificateType: "student",
       skill:           skillTitle,
     });
+    certificateIssued = true;
     sendEmail({
       to: session.student.email,
       subject: "🎓 Your EduSwap Certificate is ready!",
@@ -259,7 +299,13 @@ exports.endSession = asyncHandler(async (req, res) => {
     console.error("[endSession] cert error:", e.message);
   }
 
-  res.status(200).json({ message: "Session ended successfully", session });
+  res.status(200).json({
+    message: certificateIssued
+      ? "Session ended and certificate issued"
+      : "Session ended. No certificate, because the student did not join.",
+    certificateIssued,
+    session,
+  });
 });
 
 // @desc    Cancel a live session
@@ -312,13 +358,17 @@ exports.addFeedback = asyncHandler(async (req, res) => {
   }
 
   // Check if user is participant
-  if (
-    session.instructor.toString() !== userId.toString() &&
-    session.student.toString() !== userId.toString()
-  ) {
+  if (!isParticipant(session, userId)) {
     return res.status(403).json({
       message: "You are not authorized to add feedback to this session",
     });
+  }
+
+  if (isHost(session, userId)) {
+    return res.status(403).json({ message: "Only the student can rate a session" });
+  }
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ message: "Rating must be from 1 to 5" });
   }
 
   if (session.status !== "completed") {
@@ -334,6 +384,14 @@ exports.addFeedback = asyncHandler(async (req, res) => {
   };
 
   await session.save();
+  const [stats] = await LiveSession.aggregate([
+    { $match: { instructor: session.instructor, "feedback.rating": { $exists: true } } },
+    { $group: { _id: null, average: { $avg: "$feedback.rating" } } },
+  ]);
+  if (stats) {
+    await User.updateOne({ _id: session.instructor }, { reputationScore: Math.round(stats.average * 10) / 10 });
+  }
+
   await session.populate([
     { path: "instructor", select: "name email profilePicture" },
     { path: "student", select: "name email profilePicture" },
@@ -351,6 +409,10 @@ exports.addFeedback = asyncHandler(async (req, res) => {
 exports.getInstructorSessions = asyncHandler(async (req, res) => {
   const { instructorId } = req.params;
   const { status } = req.query;
+
+  if (instructorId !== String(req.user._id)) {
+    return res.status(403).json({ message: "You can only list your own sessions" });
+  }
 
   let query = { instructor: instructorId };
 
@@ -370,4 +432,45 @@ exports.getInstructorSessions = asyncHandler(async (req, res) => {
     count: sessions.length,
     sessions,
   });
+});
+
+// Loads a session and confirms the caller hosts it and the target is the other participant
+const loadForHost = async (req, res) => {
+  const session = await LiveSession.findById(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ message: "Session not found" });
+    return null;
+  }
+  if (!isHost(session, req.user._id)) {
+    res.status(403).json({ message: "Only the host can do this" });
+    return null;
+  }
+  if (idOf(session.student) !== req.params.identity) {
+    res.status(400).json({ message: "That user is not a guest in this session" });
+    return null;
+  }
+  return session;
+};
+
+// @route POST /api/live-sessions/:sessionId/participants/:identity/mute
+exports.muteParticipant = asyncHandler(async (req, res) => {
+  const session = await loadForHost(req, res);
+  if (!session) return;
+  const service = roomService();
+  const participant = await service.getParticipant(session.livekitRoomName, req.params.identity);
+  const mics = participant.tracks.filter((t) => t.type === TrackType.AUDIO && !t.muted);
+  await Promise.all(
+    mics.map((t) =>
+      service.mutePublishedTrack(session.livekitRoomName, req.params.identity, t.sid, true)
+    )
+  );
+  res.json({ message: "Participant muted" });
+});
+
+// @route DELETE /api/live-sessions/:sessionId/participants/:identity
+exports.removeParticipant = asyncHandler(async (req, res) => {
+  const session = await loadForHost(req, res);
+  if (!session) return;
+  await roomService().removeParticipant(session.livekitRoomName, req.params.identity);
+  res.json({ message: "Participant removed" });
 });

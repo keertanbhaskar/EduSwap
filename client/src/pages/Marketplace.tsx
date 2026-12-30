@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import {
-  HiSearch, HiStar, HiLocationMarker, HiCheckCircle,
+  HiSearch, HiStar, HiLocationMarker, 
   HiUsers, HiLightningBolt, HiX,
 } from "react-icons/hi";
 
@@ -11,8 +11,13 @@ interface Mentor {
   location?: string;
   reputationScore: number;
   skillsOffered: { name: string; level: string }[];
+  verifiedSkills?: { language: string }[];
   bio?: string;
 }
+
+const LABELS: Record<string, string> = {
+  python: "Python", java: "Java", javascript: "JavaScript", c: "C", cpp: "C++", sql: "SQL",
+};
 
 export default function Marketplace() {
   const [mentors, setMentors] = useState<Mentor[]>([]);
@@ -33,7 +38,15 @@ export default function Marketplace() {
           ...(levelFilter ? { level: levelFilter } : {}),
         },
       });
-      setMentors(data.mentors || data.users || []);
+      let list: Mentor[] = data.mentors || [];
+      if (!skillFilter && !levelFilter) {
+        // Best matches first; keep the plain list if recommendations fail
+        const rec = await api.get("/users/recommended").catch(() => null);
+        const order: string[] = rec?.data.recommendations.map((r: any) => r.mentor_id) ?? [];
+        const rank = (id: string) => (order.indexOf(id) < 0 ? order.length : order.indexOf(id));
+        list = [...list].sort((a, b) => rank(a._id) - rank(b._id));
+      }
+      setMentors(list);
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to load mentors");
     } finally {
@@ -74,6 +87,9 @@ export default function Marketplace() {
     setSelectedSkill("");
     fetchMentors();
   };
+
+  const taught = (m: Mentor) =>
+    (m.verifiedSkills ?? []).map((v) => LABELS[v.language] ?? v.language);
 
   return (
     <div className="page-container">
@@ -164,7 +180,7 @@ export default function Marketplace() {
           <p className="empty-state-text">
             {selectedSkill
               ? `No mentors teaching "${selectedSkill}" yet.`
-              : "No mentors available yet. Add skills to your profile to appear here!"}
+              : "No mentors yet. Pass a teaching test to appear here."}
           </p>
           {selectedSkill && (
             <button onClick={clearSearch} className="btn-ghost mt-4">
@@ -199,50 +215,21 @@ export default function Marketplace() {
                 {m.bio || "No bio available yet."}
               </p>
 
-              {/* Skills */}
-              <div className="mb-5">
-                <p className="label-micro mb-2">Skills offered</p>
-                <div className="flex flex-wrap gap-2">
-                  {m.skillsOffered.length > 0 ? (
-                    m.skillsOffered.slice(0, 3).map((s) => (
-                      <span key={s.name} className="badge-glass text-xs">
-                        <HiCheckCircle className="w-3 h-3 text-sage" />
-                        {s.name}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-xs text-ink/40 italic">No skills listed</span>
-                  )}
-                  {m.skillsOffered.length > 3 && (
-                    <span className="badge-glass text-xs">+{m.skillsOffered.length - 3} more</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Button */}
-              <button
-                disabled={requesting === m._id || m.skillsOffered.length === 0}
-                onClick={() => {
-                  if (m.skillsOffered.length === 0) {
-                    setError("This mentor hasn't listed any skills yet");
-                    return;
-                  }
-                  sendRequest(m._id, m.skillsOffered[0].name);
-                }}
-                className="btn-primary w-full mt-auto"
-              >
-                {requesting === m._id ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
+              {/* Verified languages, one request button each */}
+              <p className="label-micro mb-2">Passed the test in</p>
+              <div className="flex flex-wrap gap-2 mt-auto">
+                {taught(m).map((name) => (
+                  <button
+                    key={name}
+                    disabled={requesting === m._id}
+                    onClick={() => sendRequest(m._id, name)}
+                    className="btn-primary"
+                  >
                     <HiLightningBolt className="w-4 h-4" />
-                    Request swap
-                  </>
-                )}
-              </button>
+                    Learn {name}
+                  </button>
+                ))}
+              </div>
             </div>
           ))}
         </div>

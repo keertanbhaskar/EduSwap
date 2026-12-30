@@ -4,6 +4,10 @@ const Notification = require("../models/Notification");
 const Skill = require("../models/Skill");
 const User = require("../models/User");
 const sendEmail = require("../utils/sendEmail");
+const mongoose = require("mongoose");
+const quizzes = require("../data/quizzes");
+
+const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const emailBase = `
   font-family: Arial, sans-serif;
@@ -22,6 +26,15 @@ const createRequest = asyncHandler(async (req, res) => {
     throw new Error("You cannot send a request to yourself");
   }
 
+  const teacher = mongoose.isValidObjectId(receiverId) && (await User.findById(receiverId));
+  const verified = teacher && teacher.verifiedSkills?.some(
+    (s) => quizzes[s.language]?.label.toLowerCase() === String(skillWanted).toLowerCase()
+  );
+  if (!verified) {
+    res.status(400);
+    throw new Error("This person has not passed the test for that language");
+  }
+
   const request = await Request.create({
     sender: req.user._id,
     receiver: receiverId,
@@ -31,7 +44,7 @@ const createRequest = asyncHandler(async (req, res) => {
   });
 
   await Skill.findOneAndUpdate(
-    { name: new RegExp(`^${skillWanted}$`, "i") },
+    { name: new RegExp(`^${escapeRegex(skillWanted)}$`, "i") },
     { $inc: { requestCount: 1 }, $setOnInsert: { name: skillWanted, category: "General" } },
     { upsert: true }
   );

@@ -7,6 +7,7 @@ const {
   shouldAutoBlock,
   generateReportSummary,
 } = require("../utils/contentModeration");
+const { isToxic } = require("../utils/aiModeration");
 
 /**
  * Check text content and auto-report if abusive
@@ -23,19 +24,22 @@ exports.checkContent = async (req, res) => {
     // Moderate content
     const result = moderateContent(text);
 
+    // Trained model catches abuse the keyword list misses (never triggers an auto-block)
+    const modelFlagged = !result.isViolation && (await isToxic(text));
+
     // If violation detected
-    if (result.isViolation) {
+    if (result.isViolation || modelFlagged) {
       // Create report
       const report = await Report.create({
         reportedUser: userId,
         reportedBy: userId, // Self-reported by system
-        reportType: result.abusive.isAbusive ? "abusive_language" : "other",
+        reportType: result.abusive.isAbusive || modelFlagged ? "abusive_language" : "other",
         contentType,
         contentId,
         content: result.finalText, // Censored version
         detectedWords: result.abusive.detectedWords,
         reason: `Automatic detection: ${
-          result.abusive.isAbusive ? "Abusive language" : "Personal information"
+          result.abusive.isAbusive || modelFlagged ? "Abusive language" : "Personal information"
         }`,
         severity: result.abusive.severity,
         autoBlocked: result.shouldBlock,
@@ -134,20 +138,11 @@ exports.reportUser = async (req, res) => {
       detectedWords: moderationResult?.abusive.detectedWords || [],
       reason,
       severity,
-      autoBlocked: shouldAutoBlock(severity),
+      autoBlocked: false,
     });
 
-    // Auto-block if critical/high severity
-    let blocked = false;
-    if (shouldAutoBlock(severity)) {
-      await blockUser(reportedUserId, {
-        reason: `Auto-blocked due to report: ${reason}`,
-        blockType: "permanent",
-        severity,
-        violationType: reportType,
-      });
-      blocked = true;
-    }
+    // Reports are unverified input, so an admin decides; never ban automatically.
+    const blocked = false;
 
     res.status(201).json({
       message: blocked
@@ -297,7 +292,7 @@ exports.updateReport = async (req, res) => {
   try {
     const { reportId } = req.params;
     const { status, actionTaken, adminNotes } = req.body;
-    const adminId = req.user._id;
+    const adminId = req.admin._id;
 
     const report = await Report.findById(reportId);
     if (!report) {

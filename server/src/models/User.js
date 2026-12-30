@@ -36,6 +36,9 @@ const userSchema = new mongoose.Schema(
     linkedin: { type: String, default: "" },
     resumeUrl: { type: String, default: "" },
 
+    // Languages this user passed the teaching test for. Only the test sets this.
+    verifiedSkills: [{ _id: false, language: String, score: Number, passedAt: Date }],
+
     reputationScore: { type: Number, default: 0, min: 0, max: 5 },
     totalSessionsCompleted: { type: Number, default: 0 },
     isVerified: { type: Boolean, default: false },

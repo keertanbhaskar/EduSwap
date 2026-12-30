@@ -22,38 +22,36 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let queue: Array<() => void> = [];
+// One shared refresh request; every 401 waits on it.
+let refreshing: Promise<void> | null = null;
 
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true;
-      if (!isRefreshing) {
-        isRefreshing = true;
-        try {
-          const refreshUrl = import.meta.env.VITE_API_URL
-            ? `${import.meta.env.VITE_API_URL}/api/auth/refresh`
-            : import.meta.env.DEV
-              ? "/api/auth/refresh"
-              : "https://eduswap-server-h9jb.onrender.com/api/auth/refresh";
-          const { data } = await axios.post(refreshUrl, {}, { withCredentials: true });
-          store.dispatch(setAccessToken(data.accessToken));
-          queue.forEach((cb) => cb());
-          queue = [];
-        } catch {
-          store.dispatch(logout());
-        } finally {
-          isRefreshing = false;
-        }
-      }
-      return new Promise((resolve) => {
-        queue.push(() => resolve(api(original)));
-      });
+    const isAuthCall = /\/auth\/(refresh|login|register)/.test(original?.url ?? "");
+    if (error.response?.status !== 401 || original._retry || isAuthCall) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+    original._retry = true;
+    refreshing ??= axios
+      .post(`${BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+      .then(({ data }) => {
+        store.dispatch(setAccessToken(data.accessToken));
+      })
+      .catch((e) => {
+        store.dispatch(logout());
+        throw e;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
+    try {
+      await refreshing;
+    } catch {
+      return Promise.reject(error);
+    }
+    return api(original);
   }
 );
 

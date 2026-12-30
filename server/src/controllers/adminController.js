@@ -510,3 +510,14 @@ exports.createAdmin = asyncHandler(async (req, res) => {
 });
 
 module.exports = exports;
+
+// @desc    Revoke a certificate
+// @route   POST /api/admin/certificates/:certificateId/revoke
+exports.revokeCertificate = asyncHandler(async (req, res) => {
+  const certificate = await Certificate.findById(req.params.certificateId);
+  if (!certificate) {
+    return res.status(404).json({ message: "Certificate not found" });
+  }
+  await certificate.revoke(req.admin._id, req.body.reason || "Revoked by admin");
+  res.json({ message: "Certificate revoked" });
+});

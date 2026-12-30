@@ -87,8 +87,8 @@ Your EduSwap platform is **100% complete** and **ready for deployment**!
 
 ```env
 LIVEKIT_URL=wss://eduswap-o6rpqvih.livekit.cloud
-LIVEKIT_API_KEY=API3Eky3w38RBt9
-LIVEKIT_API_SECRET=tDaeOfe2LSnqI8NQMFdx5dFPQsVFSFvhZU8rvMZnqsLA
+LIVEKIT_API_KEY=your_livekit_api_key
+LIVEKIT_API_SECRET=your_livekit_api_secret
 ```
 
 ✅ Working and tested!
